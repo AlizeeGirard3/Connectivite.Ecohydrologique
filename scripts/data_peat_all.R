@@ -52,6 +52,7 @@ if (length(list.files(path = "data/", pattern = "_peat")) != 0) { # s'il y a un 
     str_remove("\\d+?(?=_)_") # enlève la date; explications sur le regex : voir section Mise à jour [...] ci-haut
   file.rename(from = list.files(path = "~/Documents/Doctorat/_R_Stats_PhD/connectivite/data", pattern = "_peat", full.names = TRUE), to = peat_file)
 }
+# aller déplacer le fichier vers data/raw, remplacer = OUI, le cas échéant
 
 # Import données récentes
 peat.pre <- read.xlsx("data/raw/peat.xlsx")
@@ -74,8 +75,69 @@ nrow(peat.sample.metadata)
 
 
 # ============================================================================= /
-# Nettoyages et agglomération ----
+# Nettoyages, complétions ----
 # ============================================================================= /
+## calculs ----
+### masse échantillon ----
+# stratégie : soustration container mass, vérification de valeurs automatiquement calculées sur excel
+
+# association colonnes à comparer (pour effectuer les calculs dans une boucle)
+col.pairs <- data.frame(container.peat = c("peat.sample_BD_container.peat.mass_g", "peat.sample_LOI_container.mass.1_g", "peat.sample_LOI_container.mass.2_g"),
+                        container = c("peat.sample_BD_container.mass_g", "peat.sample_LOI_container.peat.mass.1_g", "peat.sample_LOI_container.peat.mass.2_g"), 
+                        peat = c("peat.sample_BD_dry.peat.mass_g", "peat.sample_LOI_dry.peat.mass.1_g", "peat.sample_LOI_dry.peat.mass.2_g"),
+                        name = c("BD.mass.R", "LOI.1_mass_R", "LOI.2_mass_R"))
+# boucle (ou l'art de se compliquer la vie)
+for(pair in 1:nrow(col.pairs)) {
+  
+  ## définition des éléments de la boucle
+  # pair <- 1
+  print(pair)
+  
+  (col.1 <- sym(col.pairs[pair, 1])) # rlang::sym() / convertit des chaînes de caractères en symbole pour utiliser l'opérateur bang-bang
+  (col.2 <- sym(col.pairs[pair, 2]))
+  
+  new.name <- col.pairs$name[pair]
+  
+  # calcul de la masse de l'échantillon uniquement
+  peat.pre <- peat.pre |> 
+    mutate(!!new.name := round(!!col.1 - !!col.2, 2)) # := walrus operator (l'opérateur morse)
+  
+  # vérification de la colonne créée (vs les calculs automatisés d'Excel (pour vérifications en laboratoire))
+  # et remplacement
+  verif.pair.R <- peat.pre |> 
+    select(!!new.name) # := walrus operator (l'opérateur morse)
+  
+  excel.col <- col.pairs$peat[pair]
+  verif.pair.Excel <- peat.pre |> 
+    select(!!excel.col) # := walrus operator (l'opérateur morse)
+  
+  if(all(na.omit(verif.pair.R == verif.pair.Excel)))  { 
+    # si TOUS TRUE (fonction all()) = utiliser valeurs calculées automatiquement dans excel
+    print("Valeur identique, ok.")
+    peat.pre <- peat.pre |> 
+      select(-!!new.name) # conserver les valeurs d'EXCEL, effacer la colonne !!new.name (elles sont identiques à la lumière du if())
+  } else { 
+    print("La colonne peat.sample_BD_dry.mass_g sera effacée et remplacée par le calcul automatisé de R.")
+    peat.pre <- peat.pre |>
+      mutate(!!col.pairs$peat[pair] := round(!!col.1 - !!col.2, 2)) |> # conserver les NOUVELLES valeurs, effacer la colonne !!new.name (doublon exact)
+      select(-!!new.name)
+  }
+}
+
+### correction EC ~ (pH, T) (Sjörs, 1950) ----
+# Le pH-conductimètre Fisher Accumet AB200 Benchtop pH-Conductivity Meter compense automatiquement les données de conductivité 
+# électrique (EC) en fonction de la température. Il faut toutefois appliquer une correction à l’EC mesurée puisque le pH influence
+# la mesure. Pour se faire, on utilise la formule de Sjörs (1950) adaptée aux tourbières :
+# Conductivité électrique corrigée (ECcorr) = 
+# ECmesurée – ((10 ^- pH) x constante à la température de correction du pH-conductimètre, soit 20°C))
+# Où la constante = 325 000 à 20 °C et 349 820 à 25 °C (interpolation linéaire : C = (4964 * température (°C)) + 225720).
+# La correction de l’EC permet de compenser l’effet des ions H+ et se calcul à partir de la formule tirée de Sjörs (1950) 
+# lorsque l’EC est prise ou compensée pour une température de 20 °C, ce qui est le cas de la plupart des appareils.
+peat.pre <- peat.pre |> 
+  mutate(peat.sample_corrEC_micS.cm = round(peat.sample_EC_micS.cm - ((10 ^ - peat.sample_pH) * 325000), digits = 0)) |>
+  # éliminer décimales et CONSERVER valeur EC négative (selon GGIA, 2026.11.10, voir impression de la conversation Doctorat/_Connectivité/revue de litt.endnote/Sjors.Sjörs...google Search.pdf)
+  select("peat.sample_measure.status", "perm.plot.uid", "peat.sample_UID_R.randNum", "peat.sample_pH.EC_temperature_dC", "peat.sample_corrEC_micS.cm", "peat.sample_EC_micS.cm", everything())
+
 ## join avec le peat.sample ----
 peat.sample_join.pre <- full_join(peat.sample.metadata, peat.pre)
 
@@ -91,21 +153,13 @@ rm(list = ls(.GlobalEnv, pattern = "\\.pre"))
 ## visualisation / lecture fichier ----
 peat.sample_join
 colnames(peat.sample_join)
+# cat(paste(colnames(peat.sample_join), collapse = ""))
 str(peat.sample_join)
 nrow(peat.sample_join)
 
 ## filtre global ----
 peat.sample_join_fltrd <- filter.raw.file(peat.sample_join) # script "fonction_phd_vX" (AG, 2025+)
 colnames(peat.sample_join_fltrd) # √ ok enlevé métadonnées de traitement en laboratoire (voir fichier brut peat.pre au besoin)
-
-## correction EC ~ (pH, T) (Sjörs, 1950) ----
-# Le pH-conductimètre Fisher Accumet AB200 Benchtop pH-Conductivity Meter compense automatiquement les données de conductivité 
-# électrique (EC) en fonction de la température. Il faut toutefois appliquer une correction à l’EC mesurée puisque le pH influence
-# la mesure. Pour se faire, on utilise la formule de Sjörs (1950) adaptée aux tourbières :
-# Conductivité électrique corrigée (ECcorr) = 
-# ECmesurée – (10 - pH x constante)
-# Où la constante = 325 000 à 20 °C et 349 820 à 25 °C.
-# La correction de l’EC permet de compenser l’effet des ions H+ et se calcul à partir de la formule tirée de Sjörs (1950) lorsque l’EC est prise ou compensée pour une température de 20 °C, ce qui est le cas de la plupart des appareils.
 
 
 # ============================================================================= /

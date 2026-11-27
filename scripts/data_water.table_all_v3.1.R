@@ -7,7 +7,10 @@
 # Fait par :      Alizée Girard
 # Affiliation :   ULaval
 # Date création initiale : 2024-12-09
-# Date mise à jour : 2026-05-01 (2 versions, .res et originales)
+# Date mise à jour : 
+# - 2026-05-01 (2 versions, .res et originales)
+# - 2026-11-27 (hobo->HOBO -> toupper() pour ignorer la case)
+
 # Pourquoi : pour l'ensemble du traitement des données de nappe phréatique
 # Structure :
 # —— connectivite
@@ -53,20 +56,20 @@ setwd("~/Documents/Doctorat/_R_Stats_PhD")
 # tidy.WTD.data.df et tidy.cal.data systématiquement produits avec dernière version de tidy.WTD.data, par concaténation des sous-listes
 
 # Données brutes aux données calibrées et propres (tidy) ====
-raw.ll.files.pre <- order.list(path = "connectivite/data/raw", pattern = "_odyssey|_hobo|barometric.station") # ordonner avec "barometric.station" en premier, pour ensuite aider à calibrer
+raw.ll.files.pre <- order.list(path = "connectivite/data/raw", pattern = "_odyssey|_hobo|_HOBO|barometric.station") # ordonner avec "barometric.station" en premier, pour ensuite aider à calibrer
 raw.ll.files <- filter.raw.file(object.to.filter = raw.ll.files.pre[[1]], path.filtering.object = "connectivite/data/raw/level_logger_calibration_all.csv") # script "fonctions_phd_v3.0.R"
 barometric.station <- raw.ll.files.pre[[2]]
-cal.data.file.pre <- filter.raw.file(path.filtering.object = 
-                                       "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/raw/level_logger_calibration_all.csv") # © AlizéeGirard, script "fonctions_phd_vX.r"
+cal.data.file.pre <- filter.raw.file(path.filtering.object = "connectivite/data/raw/level_logger_calibration_all.csv") # © AlizéeGirard, script "fonctions_phd_vX.r"
 cal.data.file <- uid.to.columns(file.to.restructure = cal.data.file.pre, type = "cal.data") # © AlizéeGirard, script "fonctions_phd_vX.r"
+
 rm(list=c(ls(pattern='.pre')))
 
 ## boucle et préalables pour transformer les fichiers bruts ====
 tidy.WTD.data <- list()
 s = Sys.time() # compte le temps d'exécution
 for (i in 1:length(raw.ll.files)) {
-  # i <-61 # début des ODYSSEY
-  # i <-7
+  # i <- X # début des ODYSSEY
+  # i <- 5
   print(i)
   raw.ll.files[i]
   
@@ -77,7 +80,7 @@ for (i in 1:length(raw.ll.files)) {
   files.uid.df <- files.uid(raw.ll.files.i.init); rm(raw.ll.files.i.init) # EXPLICATIONS ?
   
   #### ménage de la date et heure
-  tz <- zone.tz("~Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectitite_PhD_Mergin_26nov24/Ecotone.restauration.zone.pt.shp")
+  tz <- zone.tz("/Users/Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectivite_PhD_Mergin_20260824/_Connectitite_PhD_Mergin_20260824/Ecotone.restauration.zone.pt.gpkg")
   files.uid.df$tz_orig[i] <- tz
   
   ##### cal.bulleur.list.appendd (liste des cal.data, séparées en bulleur et en données de calibration Odyssey. Si autre marque, la l'élément [[2]] donne juste des NA)

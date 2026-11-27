@@ -279,28 +279,10 @@ str(canopy.peat.fauna)
 # obtenir les nouvelles données à partir de canopy.peat.fauna
 tree.core.metadata <- canopy.peat.fauna |>
   select(contains(c("perm.plot.uid", "site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", "relative.distance",
-                    "quadrat.letter", "year", "tree.core_sp", "tree.core_uid")))
-
-##### mise à jour données récentes, peat.xlsx ----
-# retrait de la date du nom des feuilles de données (aaaammjj_peat.xlsx -> peat.xlsx)
-if (length(list.files(path = "data/", pattern = "_ring.width_all")) != 0) { # s'il y a un fichier correspondant au motif (pattern)
-  peat_file <- list.files(path = "data/", pattern = "_peat") |>
-    basename() |> # basename(conserve le "path" dans le nom, en arrière-plan)
-    str_remove("\\d+?(?=_)_") # enlève la date; explications sur le regex : voir section Mise à jour [...] ci-haut
-  file.rename(from = list.files(path = "~/Documents/Doctorat/_R_Stats_PhD/connectivite/data", pattern = "_peat", full.names = TRUE), to = peat_file)
-}
-# lecture fichier brut
-ring.width.all <- read.xlsx("data/raw/ring.width_all.xlsx")
-##### join avec le tree.core ----
-tree.core_join <- full_join(tree.core.metadata, ring.width.all)
-# visualisation / lecture fichier
-tree.core_join
-colnames(tree.core_join)
-str(tree.core_join)
+                    "quadrat.letter", "year", "tree.core_sp", "tree.core_uid", "date.aaaa.mm.dd")))
 ##### enregistrement dans extracted_raw ----
 # pour toutes autres modification, passer au script "data_tree.core_all.R"
-# saveRDS(tree.core_join, file = "data/extracted_raw/tree.core_join.RDS")
-# m'assurer que les BRNTC.[...].NA.2025 ou .pre suivent vu les changements dans quadrat.uid en oct 2026
+saveRDS(tree.core.metadata, file = "data/extracted_raw/tree.core.metadata.RDS")
 
 #### peat.sample.metadata ----
 # à chaque année, ajouter les nouvelles lignes d'UID sans écraser les données déjà remplies

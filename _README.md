@@ -64,7 +64,14 @@ APERÇU DES DONNÉES ET DES FICHIERS
   0. transférer localement à l'aide des scripts respectifs (/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/raw)
   1. toujours rouler les scripts à partir du nettoyage, vers les analyses
   1.1. pour les analyses subséquentes en laboratoire (peat, tree.core), rouler data_sites_all.R pour joindre les nouveaux UID annuels et les UID déjà analysés
-
+[...] Poursuivre le protocole d'usage
+X.X.n. data_water.table_all.vX.R
+  -> données bruttes (terrain) = -> travail dans le tableur brut : /Users/Aliz/Library/CloudStorage/OneDrive-UniversitéLaval/_FIELD_LAB.WORK/_Feuilles_données_pas_local/
+                                 -> extraire en-tête (nom de colonnes) + LIGNES complètes finales et coller dans Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/raw/level_logger_calibration_all.csv en vérifiant la compatibilité des colonnes (supprimer le doublon d'en-tête ensuite)
+                                 -> rouler script data_water.table_all_v3.X.R
+                                 -> enregistrer les données (écraser evrsions précédantes, ou ajouter le préfixe "x.preaaaammjj_" pour conserner en archive)
+                                 -> rouler visualstion_water.table_v4.Rmd
+                                 
 INFORMATIONS MÉTHODOLOGIQUES
 # Décrire ici les informations méthodologiques de la collecte de données. 
 Les formats de prise de données numériques diffèrent des formats finaux de données tidy pour usage dans les analyses (le temps de prise de données-terrain doit être optimisé).

@@ -7,7 +7,7 @@
 # Fait par :      Alizée Girard
 # Affiliation :   ULaval
 # Date création : 2025-01-09
-# Date mise à jour : 2026-04-14
+# Date mise à jour : 2026-11-27 (HOBO -> hobo dans fxn order.list(), files.pre.1 et autres bagotilles) 
 # Pourquoi : 
 # Pour charger les fonctions utiles à traiter données de SHN
 # NOTES : 
@@ -123,10 +123,11 @@ cat_lists <- function(list1, list2) {   # concatener le contenu de listes aux no
 # order.list
 # pour commencer par nettoyer les fichiers de sonde barométriques, utilisées ultérieurement pour calibrer (en plus des données de MeteoStat)
 # path <- "connectivite/data/raw"
-# pattern <- "_odyssey|_hobo|barometric.station"
+# pattern <- "_odyssey|_hobo|_HOBO|barometric.station"
 order.list <- function(path, pattern) {
   files.pre <- list.files(path = path, pattern = pattern, full.names = T)
-  files <- files.pre[!grepl("\\.RDS$", files.pre)]
+  files.pre.1 <- gsub("HOBO", "hobo", files.pre)
+  files <- files.pre.1[!grepl("\\.RDS$", files.pre.1)]
   barometric.station_T.F <- grepl("^connectivite/data/raw/barometric.station", files) # trouver les files avec le terme 'barometric.station', sauf ceux qui contiennent ".RDS" 
   sorted_files <- c(sort(files[barometric.station_T.F]), sort(files[!barometric.station_T.F])) # et les mettre en premier dans la liste
   barometric.station <- files.pre[barometric.station_T.F]
@@ -137,26 +138,33 @@ order.list <- function(path, pattern) {
 # DESCRIPTION : - élimine lignes si [...]measure_status == "rejected", si toutes colonnes est NA;
 #               - élimine colonnes si contiennent la mention caduque (peut importe la case) : "_cad", ".cad", 'cad_', "cad."
 # object.to.filter <- peat.sample_join
-# path.filtering.object <- "connectivite/data/raw/level_logger_calibration_all.csv"
+# path.filtering.object <- "connectivite/data/raw/level_logger_calibration_all.csv" # (raw.ll.files OU cal.data.file.pre dans data_water.table_all_v3.1.R)
+# object.to.filter = raw.ll.files.pre[[1]] # pour filter les lignes de sonde (raw.ll.files)
 # object.to.filter <- ele.profiles
 # object.to.filter <- env.data.n <- env.data.merged[[1]]
 filter.raw.file <- function(object.to.filter = NULL, path.filtering.object = NULL, type = NULL) {
-  if (is.null(path.filtering.object) && !is.null(object.to.filter) && is.null(type)) { # si != level_logger_calibration_all.csv, fournir juste un objet à filtrer avec le reste NULL
-    status_col <- intersect(names(object.to.filter), 
-                            c("measure.status", "peat.sample_measure.status", "tree.core_measure.status"))[1]
+  
+  ## BLOC 1 : filtrer les objets AUTRES QUE level_logger_calibration_all.csv (spécifier object.to.filter, path.filtering.object = NULL, type = NULL)
+  if (is.null(path.filtering.object) && !is.null(object.to.filter) && is.null(type)) { # monn code à 100%, raffiné avec GGIA nov 2026
+    status_cols <- c("measure.status", "peat.sample_measure.status", "tree.core_measure.status")
+    cols_to_drop <- c("picture.no", "observers", "comment", "container", "peat.sample_pH.EC", "peat.sample_BD")
+    
     object.to.filter.filtrd <- object.to.filter %>% 
-      dplyr::rename(status_temp = any_of(c("measure.status", "peat.sample_measure.status", "tree.core_measure.status"))) %>% 
-      dplyr::filter(!grepl("rejected", status_temp), 
-                    !if_all(everything(), is.na)) %>% 
-      dplyr::rename(!!status_col := status_temp) %>%  # restaurer le nom d'origine dynamiquement
-      # "!!" : opérateur Bang-Bang, pour interpréter le contenu de la variable nommée (ex. ma_variable_nommée <- "measure.status") au
-      # lieu de comprendre "ma_variable_nommée" comme du texte; contourne l'évaluation non-standard (NSE) par défaut de dplyr/tidyverse
-      dplyr::select(!contains(c("_cad", ".cad", 'cad_', "cad."), ignore.case = TRUE), 
-                    # -any_of(c("picture.no", "date.aaaa.mm.dd", "observers", "comment"))) # , "measure.status" // le cas échéant, enlever les colonnes inutiles aux analyses
-                    -contains(c("picture.no", "date.aaaa.mm.dd", "observers", "comment", "container", "peat.sample_pH.EC", "peat.sample_BD"))) # container : toujours impertinent car on soustrait cette valeur pour obtenir la masse de l'échantillon; peat.sample_pH.EC & peat.sample_BD colonnes pour savoir si échantillon prélevé sur le terrain (métadonnée)
+      dplyr::filter(
+        !dplyr::if_any(dplyr::any_of(status_cols), ~ grepl("rejected", .x)),
+        !dplyr::if_all(dplyr::everything(), is.na)
+      ) %>% 
+      dplyr::select(
+        !dplyr::contains(c("_cad", ".cad", "cad_", "cad."), ignore.case = TRUE),
+        -dplyr::contains(cols_to_drop)
+      )
   }
-  if(c(!is.null(path.filtering.object) & !is.null(object.to.filter))) { # fournir l'objet à filtrer par les informations fournies dans le cal data path à filtrer
-    filtering.object <- read.csv(path.filtering.object, , sep = ";", dec = ",")
+  
+  ## BLOC 2 : fournir path.filtering.object <- "connectivite/data/raw/level_logger_calibration_all.csv"; (raw.ll.files dans data_water.table_all_v3.1.R)
+  # ET fournir object.to.filter = raw.ll.files.pre[[1]]
+  # utilisé dans data_water.table_all_v3.1.R et + pour filtrer le fichier de lignes de sondes
+  if(!is.null(path.filtering.object) && !is.null(object.to.filter)) { # fournir l'objet à filtrer par les informations fournies dans le cal data path à filtrer
+    filtering.object <- read.csv(path.filtering.object, sep = ";", dec = ",")
     filter.out <- filtering.object$file.uid[grep("rejected", filtering.object$measure_status)]
     str_split <- str_split(filter.out, "_")
     filter.out.df <- data.frame(do.call(rbind, str_split)) # colnames = c("probe.uid", "extr.date"))
@@ -166,7 +174,10 @@ filter.raw.file <- function(object.to.filter = NULL, path.filtering.object = NUL
     }
     object.to.filter.filtrd <- object.to.filter[-exclude.lines]
   } 
-  if(c(!is.null(path.filtering.object) & is.null(object.to.filter))) { # fournir juste le cal data path à filtrer
+  
+  ## BLOC 3 : spécifier le path.filtering.object <- level_logger_calibration_all.csv (object.to.filter = NULL, type = NULL)
+  # utilisé dans data_water.table_all_v3.1.R et + pour filtrer le fichier de calibration (cal.data.file.pre)
+  if(!is.null(path.filtering.object) && is.null(object.to.filter)) {
     object.to.filter.filtrd <- read.csv(path.filtering.object, sep = ";", dec = ",") %>% 
       dplyr::filter(!measure_status == "rejected") %>% 
       select(!contains("x.archive"))
@@ -200,14 +211,16 @@ filter.raw.file <- function(object.to.filter = NULL, path.filtering.object = NUL
 # file.to.restructure <- vegetation_trees.shr <- env.data.n.class
 # canopy.peat.fauna <- read.xlsx("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/canopy.peat.fauna.xlsx")
 # file.to.restructure <- canopy.peat.fauna <- env.data.n.class
-# path <- "~/Documents/Doctorat/_R.&.Stats_PhD/connectivite/data/raw/level_logger_calibration_all.csv"; file.to.restructure = NULL
+## CADUQUE path <- "~/Documents/Doctorat/_R.&.Stats_PhD/connectivite/data/raw/level_logger_calibration_all.csv"; file.to.restructure = NULL # CADUQUE (20261127)
+# cal.data.file <- uid.to.columns(file.to.restructure = cal.data.file.pre, type = "cal.data") # © AlizéeGirard, script "fonctions_phd_vX.r"
+
 uid.to.columns <- function(file.to.restructure = NULL, type = NULL, path = NULL) { # other ou cal.data
   {
     col.sequence <- list() # idée : nom des colonnes à mettre dans col.sequence... y référer dans la boucle
     # mettre à jour les métadonnées de temps en temps (À FAIRE oct 2026/ ok janv.2026)
     # col.sequence$tree.core_uid <- c("site.uid", "no", "year", "replicate.no") # replicate.no le cas échéant (vide autrement): si la carotte est complète et présente deux profils d'anneaux de croissance; à la fin car déterminé après attribution du UID
     col.sequence$trnsct.uid.pp.rep.aaaa <- c("site.uid", "chapter", "type", "perm.plot", "replicate.no", "year")
-    # col.sequence$trmnt.uid <- c("site.uid", "chapter", "type")
+    col.sequence$trmnt.uid <- c("site.uid", "chapter", "type")
     # col.sequence$trmnt.uid.orient.NO.aaaa <- c("site.uid", "chapter", "type", "orientation", "transect.replicate", "year") # caduque mise à jour : trnsct.uid.pp.rep.aaaa pour uniformiser entre les chapitres pour la microtopo
     # col.sequence$perm.plot.uid.NO.aaaa <- c("site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", "year") # caduque
     col.sequence$perm.plot.uid.NO.quadrat.aaaa <- c("site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", "quadrat.letter", "year")
@@ -257,7 +270,7 @@ uid.to.columns <- function(file.to.restructure = NULL, type = NULL, path = NULL)
   if(is.null(file.to.restructure) | c(is.null(path) & type == "cal.data")) {
     # file.0.pre <- filter.raw.file(path.filtering.object = path)
     file.0.pre <- file.to.restructure %>%
-      mutate(ID = as.character(sample(unique(abs(rnorm(n = nrow(file.to.restructure))))))) #créer une colonne d'ID unique par lequel joindre après la boucle
+      mutate(ID = as.character(sample(unique(abs(rnorm(n = nrow(file.to.restructure))))))) # créer une colonne d'ID unique par lequel joindre après la boucle
     # rm(file)
     probe.df <- data.frame("probe.uid" = file.0.pre$probe.uid, "ID" = file.0.pre$ID, file.uid = file.0.pre$file.uid)
     file.0 <- file.0.pre %>% 
@@ -492,7 +505,7 @@ metadata <- function(x) {
                                        paste0("probe.uid : ", probe.uid.i), paste0("date d'extraction des données : ", as.numeric(unlist(resultat)[2])))
     return(raw.ll.files.i.init)}}
 
-## files.uids
+## files.uid
 # x <- raw.ll.files.i.init
 files.uid <- function(x) { # création du fichier.uid.i, nom unique du FICHIER qui ne pourra JAMAIS être dupliqué (utile dans section début et fin des mesures par périodes, pour un mm FICHIER)
   files.uid.df <- data.frame(file.uid = NA, file.name = NA, probe.uid = NA, "extraction.data.aaaammjj" = NA, 
@@ -676,6 +689,7 @@ concatenate.ll <- function(file.to.concat) {
     ##### boucle de concaténation des données (fichier.uid ensemble, sinon autre calibration et graphique disctinct) ----
     # if (length(unique(cal.data$period.file.uid[which(grepl(files.uid.df[i,1], cal.data$file.uid))])) != 0) { # si mm fichier.uid.i, coller les périodes ensemble (ainsi, retirer et remettre ne demande pas plus de manipulations et surtout ps des manipulations incividuelles)
     cal.data <- cal.bulleur.list.appendd[[2]]
+    
     for (l in 1:length(unique(cal.data$period.file.uid[which(grepl(files.uid.df[i,1], cal.data$file.uid))]))) { print(l)
       cal.data.i.l <- unique(cal.data[which(grepl(files.uid.df[i,1], cal.data$file.uid)),
                                       c("file.uid", "site.uid", "well.uid", "trmnt.uid", 'lab.probe.id', 'probe.uid', 'probe.brand',
@@ -808,7 +822,11 @@ clean.to.calibrated_ll <- function(file.to.calibrate) {
     # D'abord, tidy.cal.bulleur.data, utilisé dans certaines calibrations 
     # joindre les données avec celles du fichier de calibration
     # joindre données de bulleur par la colonne en commun "date.time.UTC.0"
-    tidy.cal.bulleur.data.pre.0 <- left_join(cal.bulleur.list.appendd[[2]], file.to.calibrate)  # comparaions aux données (raw.val, en (UNITÉS?) de sonde (i) au même moment que chaque mesure (ligne) de tidy.bulleur.data // selon Wikipedia, il y aurait des mSiemens/mm qqpart
+    cal.bulleur.list.appendd[[2]] <- cal.bulleur.list.appendd[[2]] %>% # nettoyage de l'enformatage
+      mutate(across(where(is.character), ~ iconv(.x, from = "UTF-8", to = "UTF-8", sub = "")))
+    cal.bulleur.list.appendd[[1]] <- cal.bulleur.list.appendd[[1]] %>% # nettoyage de l'enformatage
+      mutate(across(where(is.character), ~ iconv(.x, from = "UTF-8", to = "UTF-8", sub = "")))
+    tidy.cal.bulleur.data.pre.0 <- left_join(cal.bulleur.list.appendd[[2]], file.to.calibrate)  # comparaison aux données (raw.val, en (UNITÉS?) de sonde (i) au même moment que chaque mesure (ligne) de tidy.bulleur.data // selon Wikipedia, il y aurait des mSiemens/mm qqpart
     tidy.cal.bulleur.data.pre <- full_join(tidy.cal.bulleur.data.pre.0, cal.bulleur.list.appendd[[1]], relationship = "many-to-many")
     # créer mm colonnes que pour les Odyssey en prévision du rbind
     tidy.cal.bulleur.data <- tidy.cal.bulleur.data.pre %>% 
@@ -859,7 +877,7 @@ clean.to.calibrated_ll <- function(file.to.calibrate) {
     
     # si sonde barométrique LA BONNE ANNÉE, calibration / barometric station (bs)
     annee <- as.character(unique(lubridate::year(cal.meteoStat.data$date.time.UTC.0)))
-    if (any(grepl(files.uid.df$site.uid[i], barometric.station) & any(grepl(annee, barometric.station)))) {
+    if (any(grepl(files.uid.df$site.uid[i], barometric.station) & grepl(annee, barometric.station))) {
       # ouverture des données de la station appropriée ----
       barometric.data <- read_rds(paste0("connectivite/data/raw/barometric.station.", files.uid.df$site.uid[i],".RDS")) # enregistré lors de l'exécution de la fonction : raw.to.clean_ll()
       
@@ -903,15 +921,27 @@ clean.to.calibrated_ll <- function(file.to.calibrate) {
     }
     
     { # Vérification avec le bulleur, lorsque disponible
-      ll.cal$calibrated.value.cm.blo <- map_dbl( # merci à GoogleIA, j'apprends à utiliser la programmation fonctionnelle (l'univers PURRR)
-        ll.cal$date.time.UTC.0, 
-        ~ {
-          # On cherche l'index de la date correspondante (ll.cal$date.time.UTC.0 = .x) dans tidy.cal.bulleur.data.pre
-          idx <- match(.x, tidy.cal.bulleur.data$in.bulleur.date.time.UTC.0)
-          # Si trouvé, on divise par 10, sinon on met NA
-          if (!is.na(idx)) round(tidy.cal.bulleur.data$bulleur.rel.to.surface.mm[idx]/10, 2) else NA_real_
-        }
-      )
+      # 1. Convertir en format date-heure UTC et arrondir à l'heure la plus proche
+      dates_ll <- lubridate::round_date(lubridate::ymd_hms(ll.cal$date.time.UTC.0, tz = "UTC"), unit = "hour")
+      dates_bulleur <- lubridate::round_date(lubridate::ymd_hms(tidy.cal.bulleur.data$in.bulleur.date.time.UTC.0, tz = "UTC"), unit = "hour")
+      
+      # 2. Trouver les correspondances d'un seul coup
+      idx <- match(dates_ll, dates_bulleur)
+      
+      # 3. Calculer la valeur (si idx est NA, le résultat sera automatiquement NA)
+      ll.cal$calibrated.value.cm.blo <- round(tidy.cal.bulleur.data$bulleur.rel.to.surface.mm[idx] / 10, 2)
+      
+      # ll.cal$calibrated.value.cm.blo <- map_dbl( # merci à GoogleIA, j'apprends à utiliser la programmation fonctionnelle (l'univers PURRR)
+      #   ll.cal$date.time.UTC.0, 
+      #   ~ {
+      #     # On cherche l'index de la date correspondante (ll.cal$date.time.UTC.0 = .x) dans tidy.cal.bulleur.data.pre
+      #     idx <- match(
+      #       lubridate::round_date(.x, unit = "hour"), 
+      #       lubridate::round_date(tidy.cal.bulleur.data$in.bulleur.date.time.UTC.0, unit = "hour") # arrondir à l'heure la plus proche
+      #     )          # Si trouvé, on divise par 10, sinon on met NA
+      #     if (!is.na(idx)) round(tidy.cal.bulleur.data$bulleur.rel.to.surface.mm[idx]/10, 2) else NA_real_
+      #   }
+      # )
     } # vérification avec le bulleur, lorsque disponible
     
     # ajout de métadonnées
@@ -1131,7 +1161,9 @@ dual.axis.calculation <- function(yaxis.left, yaxis.right, abs.ratio = NULL) {
 # ============================================================================= /
 # zone.tz
 # trouver le fuseau horaire des sites
-# zone.shp <- "~Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectitite_PhD_Mergin_26nov24/Ecotone.restauration.zone.pt.shp"
+# zone.shp <- "/Users/Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectivite_PhD_Mergin_20260824/_Connectitite_PhD_Mergin_20260824/Ecotone.restauration.zone.pt.gpkg"
+
+
 zone.tz <- function(zone.shp) {
   zones <- read_sf(zone.shp) %>% as.data.frame(zones) # ouvrir données du shapefile pour accéder les zones
   if(grepl("odyssey", raw.ll.files[i])) {
@@ -1143,8 +1175,8 @@ zone.tz <- function(zone.shp) {
   }
   if (grepl("hobo|barometric.station", raw.ll.files[i])) {
     site.name.pre <- gsub("\\\"", '', raw.ll.files.i[[2]])[1] # extraire nom de site fichier origine
-    site.name <- sub("Titre de tracé : ","",site.name.pre)
-    coords <- c(zones$latitude[zones$site==site.name][1], zones$longitude[zones$site==site.name][1]) # extraire la bonne lat, long selon le nom du site
+    site.name <- sub("Titre de tracé : ","", site.name.pre)
+    coords <- c(zones$latitude[toupper(zones$site)==toupper(site.name)][1], zones$longitude[toupper(zones$site)==toupper(site.name)][1]) # extraire la bonne lat, long selon le nom du site
     tz <- tz_lookup_coords(coords[1], coords[2], method = "fast", warn = FALSE) # trouver le UTC selon la lat long
     return(tz)
   }
