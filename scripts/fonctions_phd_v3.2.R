@@ -164,7 +164,7 @@ filter.raw.file <- function(object.to.filter = NULL, path.filtering.object = NUL
   # ET fournir object.to.filter = raw.ll.files.pre[[1]]
   # utilisé dans data_water.table_all_v3.1.R et + pour filtrer le fichier de lignes de sondes
   if(!is.null(path.filtering.object) && !is.null(object.to.filter)) { # fournir l'objet à filtrer par les informations fournies dans le cal data path à filtrer
-    filtering.object <- read.csv(path.filtering.object, sep = ";", dec = ",")
+    filtering.object <- read.csv(path.filtering.object, sep = ";", dec = ",", fileEncoding = "latin1")
     filter.out <- filtering.object$file.uid[grep("rejected", filtering.object$measure_status)]
     str_split <- str_split(filter.out, "_")
     filter.out.df <- data.frame(do.call(rbind, str_split)) # colnames = c("probe.uid", "extr.date"))
@@ -178,7 +178,7 @@ filter.raw.file <- function(object.to.filter = NULL, path.filtering.object = NUL
   ## BLOC 3 : spécifier le path.filtering.object <- level_logger_calibration_all.csv (object.to.filter = NULL, type = NULL)
   # utilisé dans data_water.table_all_v3.1.R et + pour filtrer le fichier de calibration (cal.data.file.pre)
   if(!is.null(path.filtering.object) && is.null(object.to.filter)) {
-    object.to.filter.filtrd <- read.csv(path.filtering.object, sep = ";", dec = ",") %>% 
+    object.to.filter.filtrd <- read.csv(path.filtering.object, sep = ";", dec = ",", fileEncoding = "latin1") %>% 
       dplyr::filter(!measure_status == "rejected") %>% 
       select(!contains("x.archive"))
   }
@@ -969,7 +969,10 @@ clean.to.calibrated_ll <- function(file.to.calibrate) {
 # données de bulleur, emplacement des puits, nom de fichier, long. fil, etc.
 # time.zone <- tz
 raw.to.clean_cal.data <- function(cal.data.file, time.zone) { # ne calibre pas encore les données
-  cal.data.0 <- cal.data.file %>% # format numérique
+  # # nettoyage colonne encodage problématique
+  # cal.data.file$comment <- iconv(cal.data.file$comment, from = "latin1", to = "UTF-8", sub = "")
+  
+  cal.data.0 <- cal.data.file %>% # format numérique pour toutes les longueurs de fil et OUT
     mutate(across(matches("out\\.|.cm$"), as.numeric), # .* "n'importe quel caractère"
            long.fil.cm = as.numeric(long.fil.cm))
   
@@ -1162,8 +1165,6 @@ dual.axis.calculation <- function(yaxis.left, yaxis.right, abs.ratio = NULL) {
 # zone.tz
 # trouver le fuseau horaire des sites
 # zone.shp <- "/Users/Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectivite_PhD_Mergin_20260824/_Connectitite_PhD_Mergin_20260824/Ecotone.restauration.zone.pt.gpkg"
-
-
 zone.tz <- function(zone.shp) {
   zones <- read_sf(zone.shp) %>% as.data.frame(zones) # ouvrir données du shapefile pour accéder les zones
   if(grepl("odyssey", raw.ll.files[i])) {

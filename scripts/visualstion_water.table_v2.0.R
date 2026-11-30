@@ -43,7 +43,7 @@ tidy.WTD.data <- readRDS("connectivite/data/clean/tidy.WTD.data.RDS")
 ## Aperçu des offets - Sondes Odyssey ----
 for (j in 1:length(tidy.WTD.data)) {
   print(j)
-  # j<-14
+  # j<-5
   tidy.WTD.data.j <- tidy.WTD.data[[j]]
   
   if (!is.null(tidy.WTD.data.j)) {
@@ -61,7 +61,7 @@ for (j in 1:length(tidy.WTD.data)) {
     # données à visualiser
     data <- tidy.WTD.data[[j]]$data
     if (length(data) > 0) {
-      hist(data$calibrated.value.cm, warn.unused = F, 
+      hist(data$calibrated.value.cm.bs, warn.unused = F, 
            main = paste("Histograme des données de sonde no ", paste(sonde,"\n"))) # en cm
     }
   }
