@@ -219,12 +219,12 @@ uid.to.columns <- function(file.to.restructure = NULL, type = NULL, path = NULL)
     col.sequence <- list() # idée : nom des colonnes à mettre dans col.sequence... y référer dans la boucle
     # mettre à jour les métadonnées de temps en temps (À FAIRE oct 2026/ ok janv.2026)
     # col.sequence$tree.core_uid <- c("site.uid", "no", "year", "replicate.no") # replicate.no le cas échéant (vide autrement): si la carotte est complète et présente deux profils d'anneaux de croissance; à la fin car déterminé après attribution du UID
-    col.sequence$trnsct.uid.pp.rep.aaaa <- c("site.uid", "chapter", "type", "perm.plot", "replicate.no", "year")
-    col.sequence$trmnt.uid <- c("site.uid", "chapter", "type")
+    col.sequence$trnsct.uid.pp.rep.aaaa <- c("site.uid", "chapter", "type", "perm.plot", "replicate.no", "year") # microtopographie
+    col.sequence$trmnt.uid <- c("site.uid", "chapter", "type") # 
     # col.sequence$trmnt.uid.orient.NO.aaaa <- c("site.uid", "chapter", "type", "orientation", "transect.replicate", "year") # caduque mise à jour : trnsct.uid.pp.rep.aaaa pour uniformiser entre les chapitres pour la microtopo
     # col.sequence$perm.plot.uid.NO.aaaa <- c("site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", "year") # caduque
-    col.sequence$perm.plot.uid.NO.quadrat.aaaa <- c("site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", "quadrat.letter", "year")
-    col.sequence$trmnt.uid.rel.dist.aaaa <- c("site.uid", "chapter", "type", "relative.distance", "year")
+    col.sequence$perm.plot.uid.NO.quadrat.aaaa <- c("site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", "quadrat.letter", "year") # forest-to-bog, vegetation
+    col.sequence$trmnt.uid.rel.dist.aaaa <- c("site.uid", "chapter", "type", "relative.distance", "year") # ecotone, canopy.fauna
     col.sequence$trmnt.uid.rel.dist.quadrat.aaaa <- c("site.uid", "chapter", "type", "relative.distance", "quadrat.letter", "year")
     col.sequence$trmnt.uid.ch3.position.aaaa <- c("site.uid", "chapter", "type", "well.no", "year")
     # cas spécifique de cal.data : retirer colonne probe.uid et la remettre après les manips

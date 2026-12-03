@@ -288,7 +288,7 @@ saveRDS(tree.core.metadata, file = "data/extracted_raw/tree.core.metadata.RDS")
 # à chaque année, ajouter les nouvelles lignes d'UID sans écraser les données déjà remplies
 # obtenir les nouvelles données à partir de canopy.peat.fauna
 peat.sample.metadata <- canopy.peat.fauna |>
-  select(c("perm.plot.uid", "perm.plot.uid", "site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", 
+  select(c("perm.plot.uid", "site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", 
            "relative.distance", "quadrat.letter", "year", , contains("peat.sample_")))
 # les prochaines manipulations sur les données de peat sont faites dans le script data_peat_all.R
 
