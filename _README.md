@@ -21,21 +21,20 @@ INFORMATIONS GÉNÉRALES
 # (étude d'impact, évaluation, conservation, projet citoyen, etc.)
 1. Titre de la base de données: Restauration des processus écohydrologiques à l'échelle du paysage - Tourbières extraites comme modèle de recherche
 2. Information des auteurs
-	Chercheur correspondant
+	Chercheuse correspondante
 		Nom: Alizée Girard
 		Institution: Université laval, Québec, Québec, Canada
 		Courriel: alizee.girard.1@ulaval.ca
-	Co-investigateur 1
+	Co-investigatrice 1
 		Nom: Line Rochefort (directrice)
 		Institution: Université laval, Québec, Québec, Canada
 	Co-investigateur 2
 		Nom: Sylvain Jutras (co-directeur)
 		Institution: Université laval, Québec, Québec, Canada
-3. Date de collecte des données : 2024-
+3. Date de collecte des données : 2024-2027
 4. Localisation géographique de la collecte des données : Provinces du Québec et du Nouveau-Brunswick (Est du Canada)
-5. Sources de financement ayant soutenu la collecte des données : CSPMA, CRSNG
+5. Sources de financement ayant soutenu la collecte des données : CSPMA, CRSNG, Famille Fafard
 6. Citation recommandée pour cet ensemble de données : Girard, A. 2028. Données du projet "Restauration des processus écohydrologiques à l'échelle du paysage - Tourbières extraites comme modèle de recherche"
-Sujets    # Liste de sujets généraux (à venir)
 Mots-clé  # Paysage fragmenté, Restauration hydrologique, Écotone, Connectivité écologique, Science des systèmes complexes, Fonctions et services écosystémiques, Cycle du carbone, Toposéquence, Processus hydrologique, Habitat de la sphaigne
 License  # Type de licence pour les données. Souvent différent du code source. (à venir)
          # Par exemple, les données pourraient être sous CC-BY 4.0 et 
@@ -54,17 +53,26 @@ APERÇU DES DONNÉES ET DES FICHIERS
 | **Fichier traité** | **Commentaire 1** | **Commentaire 2** | **Commentaire 2** |
 | REMPLIR ICI | REMPLIR ICI | REMPLIR ICI | REMPLIR ICI |
 
-3. Scripts :
-3.1. nomenclature
-"data_X.R" : nettoyage/extraction initial(e)
-"visalstion_X.R" : graphiques
-"analysis_X.R" : analyses
-3.2. Usage :
+3. Scripts | Structure de fichiers | Usage :
+3.1. Scripts, nomenclature
+Localisation : ~/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts
+Nomenclature :
+· "data_X.R" : nettoyage/extraction initial·e
+· "visalstion_X.R" : graphiques
+· "analysis_X.R" : analyses
+· "fonction_X.R" : fonctions réutilisables
+· "x.archive_X.R" : caduque, pour archives
+
+3.2. Structure de fichiers, nomenclature
+
+
+3.3. Usage des fichiers et codes :
   00. modifier à la source (/Users/Aliz/Library/CloudStorage/OneDrive-UniversitéLaval/_FIELD_LAB.WORK/_Feuilles_données_pas_local)
   0. transférer localement à l'aide des scripts respectifs (/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/raw)
   1. toujours rouler les scripts à partir du nettoyage, vers les analyses
   1.1. pour les analyses subséquentes en laboratoire (peat, tree.core), rouler data_sites_all.R pour joindre les nouveaux UID annuels et les UID déjà analysés
 [...] Poursuivre le protocole d'usage
+
 X.X.n. data_water.table_all.vX.R
   -> données bruttes (terrain) = -> travail dans le tableur brut : /Users/Aliz/Library/CloudStorage/OneDrive-UniversitéLaval/_FIELD_LAB.WORK/_Feuilles_données_pas_local/
                                  -> extraire en-tête (nom de colonnes) + LIGNES complètes finales et coller dans Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/raw/level_logger_calibration_all.csv en vérifiant la compatibilité des colonnes (supprimer le doublon d'en-tête ensuite)
