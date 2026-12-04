@@ -60,6 +60,8 @@ table(tidy.WTD.INK.pre$well.uid)
 ## tidy.cal.data ----
 # concat.colnames(tidy.cal.data.pre)
 table(tidy.cal.data.pre$type)
+grep("C_cad", tidy.cal.data.pre$type)
+tidy.cal.data.pre[c(35, 39), ]
 tidy.cal.data <- tidy.cal.data.pre %>%
   dplyr::filter(site.uid == "INK", 
                 !stringr::str_detect(well.uid, "^INK\\.ch2\\.E"), # enlever les puits hors écotone

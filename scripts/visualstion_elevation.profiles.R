@@ -30,23 +30,23 @@ ele.profiles <- readRDS("connectivite/data/clean/elevation.profiles.RDS") # ** s
 # ============================================================================= /
 # Préparation des données ----
 # ============================================================================= /
-unique(ele.profiles$trmnt.uid)
-# uid.to.columns(ele.profiles, type = "other") # arranger ***
+colnames(ele.profiles)
+unique(ele.profiles$trnsct.uid.pp.rep.aaaa)
 
 # créer les identifiants de groupement
 ele.profiles.INK.GvsC <- ele.profiles %>%
   dplyr::filter(site.uid == "INK", 
-                !stringr::str_detect(trmnt.uid, "^INK\\.ch2\\.E"), # enlever les transects hors écotone
-                !stringr::str_detect(trmnt.uid, "^INK\\.ch2\\..*MareA"), # enlever les transects hors écotone
-                !stringr::str_detect(trmnt.uid.aaaa, ".pre"), # enlever les transects "pre"
-                !stringr::str_detect(trmnt.uid, "^INK\\.ch3"), # enlever chapitre 3 (routes)
-                trmnt.uid != "INK.ch2.MareC1") %>% 
+                !stringr::str_detect(trnsct.uid.pp.rep.aaaa, "^INK\\.ch2\\.E"), # enlever les transects hors écotone
+                !stringr::str_detect(trnsct.uid.pp.rep.aaaa, "^INK\\.ch2\\..*MareA"), # enlever les transects hors écotone
+                !stringr::str_detect(trnsct.uid.pp.rep.aaaa, ".pre"), # enlever les transects "pre"
+                !stringr::str_detect(trnsct.uid.pp.rep.aaaa, "^INK\\.ch3"), # enlever chapitre 3 (routes)
+                trnsct.uid.pp.rep.aaaa != "INK.ch2.MareC1") #%>% 
   # sélectionner + faire une moyenne + sd de la pente des deux réplicats
-  separate(trmnt.uid, into = c("exp.unit_trmnt", "replicate"), sep = -1, remove = FALSE) %>% # ajouter à la source : fonction uid.to.columns **
-  separate(exp.unit_trmnt, into = c("trmnt", "slope"), sep = -1, remove = FALSE) %>%  # ajouter à la source : fonction uid.to.columns **
-  mutate(trmnt.uid = fct_recode(factor(trmnt.uid),
-                                "Gentle slope (n = 1)" = "INK.ch2.pasMareD1",
-                                "Control treatment (n = 1)" = "INK.ch2.pasMareC2"))
+  # separate(trnsct.uid.pp.rep.aaaa, into = c("exp.unit_trmnt", "replicate"), sep = -1, remove = FALSE) %>% # ajouté à la source : fonction uid.to.columns **
+  # separate(exp.unit_trmnt, into = c("trmnt", "slope"), sep = -1, remove = FALSE) %>%  # ajouté à la source : fonction uid.to.columns **
+  # mutate(trnsct.uid.pp.rep.aaaa = fct_recode(factor(trnsct.uid.pp.rep.aaaa),
+  #                               "Gentle slope (n = 1)" = "INK.ch2.pasMareD1",
+  #                               "Control treatment (n = 1)" = "INK.ch2.pasMareC2"))
 # avant de pouvoir calculer les profils de pente par réplicat, je dois
 # 1. transloquer par rapport au canal (=0)
 # 2. interpoler et lisser la courbe
@@ -83,12 +83,12 @@ pasMareDvsC.p14.30m.elevation.plotly <- plot_ly(
     data = ele.profiles.INK.GvsC,
     x = ~ distance.m,
     y = ~ elevation.m,
-    color = ~ trmnt.uid,
+    color = ~ trnsct.uid.pp.rep.aaaa,
     colors = pal_sequence[c(9, 8)],
     line = list(width = 2),
     # linetype = ~ trmnt.uid,
     # linetypes = mes_styles,
-    legendgroup = ~ trmnt.uid) %>% 
+    legendgroup = ~ trnsct.uid.pp.rep.aaaa) %>% 
   plotly::layout(
     title = list(
       text = "Elevation profiles along the gentle slope and control transects and position of wells.",

@@ -46,7 +46,7 @@ source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/fonctio
 # ============================================================================= /
 # Lecture, nettoyage, visualisation des fichier bruts ----
 # ============================================================================= /
-# REEXTRAIRE DONNÉES ** -> CHANGÉ NOMS DES COLONNES
+# ok 2026-12-4 (sauf section examination) REEXTRAIRE DONNÉES ** -> CHANGÉ NOMS DES COLONNES
 ele.profiles.raw <- readr::read_delim(
   "connectivite/data/extracted_raw/microtopo.csv", 
   delim = ";", 
@@ -68,7 +68,7 @@ ele.profiles$`date.aaaa.mm.dd` <- ymd(ele.profiles$`date.aaaa.mm.dd`)
 # ============================================================================= /
 # Extraction unique des Lat, Long pour insertion dans QGIS ----
 # ============================================================================= /
-ele.profiles$lat.long <- paste0(ele.profiles$trnsct.uid.aaaa, ";", ele.profiles$lat.garmin.dd, ";", ele.profiles$long.garmin.dd, ";", ele.profiles$lat.long.location)
+ele.profiles$lat.long <- paste0(ele.profiles$trnsct.uid.pp.rep.aaaa, ";", ele.profiles$lat.garmin.dd, ";", ele.profiles$long.garmin.dd, ";", ele.profiles$lat.long.location)
 
 lat.long.column <- data.frame(unique(ele.profiles$lat.long))
 colnames(lat.long.column)[1] <- "trnsct.uid.aaaa;lat;long;location"
@@ -78,10 +78,10 @@ write_csv(lat.long.column, file = "/Users/Aliz/Desktop/QGIS/_Connectivite_PhD/Me
 # Visualisation des fichier bruts ----
 # ============================================================================= /
 ## Graphique avec purrrr (tidyverse) ----
-list <- split(ele.profiles, ele.profiles$trmnt.uid.aaaa) # équivalent à toute la boucle sous "graph.topo.list <- list()"
+list <- split(ele.profiles, ele.profiles$trnsct.uid.pp.rep.aaaa) # équivalent à toute la boucle sous "graph.topo.list <- list()"
 chaque.graph <- map(list, ~ ggplot(.x, aes(distance.m, elevation.m)) + 
                         geom_line() +
-                        ggtitle(unique(.$trmnt.uid.aaaa)) +
+                        ggtitle(unique(.$trnsct.uid.pp.rep.aaaa)) +
                         theme_bw() + 
                         theme(plot.title = element_text(hjust = 0.5)))
 
@@ -104,7 +104,7 @@ mes_graphiques <- wrap_plots(chaque.graph,
 #  Examination des données brutes et nettoyage ----
 # ============================================================================= /
 # transect (trmnt.uid.aaaa) en cours de résolution (résolus plus loin ci-dessous)
-
+# BRISÉ, réparer (2026-12-04, probablement nom colonne changé : trmnt.uid.aaaa -> trnsct.uid.pp.rep.aaaa)
 ## STH ----
 #### STH.D2.2025.2 vs STH.D2.2025.1 ----
 # Pente retravaillée. Est-ce que j'élimine les données avant ou si elles risquent d'avoir affecté la dynaimque de nappe en pente ?
@@ -148,11 +148,6 @@ GRAPH <- ggplot(ele.profiles.subset.2) +
 GRAPH
 
 ## transect (trmnt.uid.aaaa) résolus ---- 
-
-# ============================================================================= /
-# uid.to.columns (scripts/fonctions_phd_v3.2.R) ----
-# ============================================================================= /
-uid.to.columns(ele.profiles, type = "other")
 
 # ============================================================================= /
 #  Enregistrement des données propres ----
