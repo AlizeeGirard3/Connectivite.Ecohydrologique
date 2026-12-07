@@ -36,6 +36,7 @@ if (!require("conflicted")) install.packages("conflicted") # Use the conflicted 
 if (!require("ggplot2")) install.packages("ggplot2")
 if (!require("patchwork")) install.packages("patchwork")
 if (!require("lubridate")) install.packages("lubridate")
+if (!require("plotly")) install.packages("plotly")
 # autres packages dans le script sourcé
 
 # Données, dossier directeur fonctions et à charger directement
@@ -46,13 +47,13 @@ source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/fonctio
 # ============================================================================= /
 # Lecture, nettoyage, visualisation des fichier bruts ----
 # ============================================================================= /
-# ok 2026-12-4 (sauf section examination) REEXTRAIRE DONNÉES ** -> CHANGÉ NOMS DES COLONNES
+## lecture ----
 ele.profiles.raw <- readr::read_delim(
   "connectivite/data/extracted_raw/microtopo.csv", 
   delim = ";", 
   locale = readr::locale(decimal_mark = ",", grouping_mark = "")) # "le point ne sert à rien d'autre qu'à l'écriture normale"
 
-# Nettoyage des données
+## nettoyage des données ----
 str(ele.profiles.raw)
 ele.profiles <- filter.raw.file(ele.profiles.raw) # script "fonctions_phd_v3.0.R"
 str(ele.profiles)
@@ -62,8 +63,61 @@ ele.profiles$elevation.cm <- round(as.numeric(ele.profiles$elevation.cm), digits
 ele.profiles <- ele.profiles %>% 
   mutate(elevation.m = elevation.cm/100)
   
-# dates
+# dates ----
 ele.profiles$`date.aaaa.mm.dd` <- ymd(ele.profiles$`date.aaaa.mm.dd`)
+
+# ============================================================================= /
+# Graphique 3D (2026-12-07) ----
+# ============================================================================= /
+## calculs ----
+# où x, y = position sur la parcelle permanente, z = élévation
+# transect 1 : x_adj = distance x cos(45°) // y_opp = distance / sin(45°)
+# transect 2 : x_adj = distance / sin(45°) // y_opp = distance x cos(45°) 
+angle <- 45 * pi / 180 # angle en radians, où l'agle en degrés = 45°
+ele.profiles.3D <- ele.profiles |> 
+  mutate(
+    x = if_else(
+      replicate.no == 1,
+      round(distance.m * cos(angle), 2), # if TRUE (== 1)
+      round(distance.m * sin(angle), 2)  # else (== 2)
+    ),
+    y = if_else(
+      replicate.no == 2,
+      round(distance.m * sin(angle), 2), # if TRUE (== 1)
+      round(distance.m * cos(angle), 2)  # else (== 2)
+    )) |> 
+  mutate(grouping_ID = paste0( "site.uid", "chapter", "type", "perm.plot", "year"))
+colnames(ele.profiles.3D)
+
+## affichage (merci à GGIA pour la rapidité et les manipulation PURRR) ----
+
+##### PAS TERMINÉ !!! ##### -
+# sélectionner JUSTE les sites BRNTC et PRO
+graph_3D <- ele.profiles.3D |> 
+  group_split(grouping_ID) |> 
+  map(function(df) {
+    # Récupérer le nom du groupe actuel pour le titre
+    id_actuel <- unique(df$grouping_ID)
+    
+    plot_ly(
+      data = df, 
+      x = ~ x, 
+      y = ~ y, 
+      z = ~ elevation.cm,
+      color = ~ as.factor(replicate.no),
+      type = "scatter3d", 
+      mode = "lines+markers"
+    ) |> 
+      plotly::layout(
+        title = paste("Profil 3D - Groupe :", id_actuel),
+        scene = list(
+          xaxis = list(title = "X (m)"),
+          yaxis = list(title = "Y (m)"),
+          zaxis = list(title = "Z (m)")
+        )
+      )
+  })
+graph_3D
 
 # ============================================================================= /
 # Extraction unique des Lat, Long pour insertion dans QGIS ----
@@ -158,10 +212,11 @@ GRAPH
 ## transect (trmnt.uid.aaaa) résolus ---- 
 
 # ============================================================================= /
-#  Enregistrement des données propres ----
+#  Enregistrement des données bruttes propres ----
 # ============================================================================= /
 # Format RDS des ele.profiles nettoyé ----
 if("elevation.profiles.RDS" %in% list.files("connectivite/data/clean"))  { # si TRUE = STOP et warning // si FALSE = continuer la boucle (donc rien, donc IF statement)
   stop("Attention, un fichier du même nom se trouve dans le dossier. En outrepassant cet avertissement, le fichier ancier sera effacé et remplacé.")
 } else { saveRDS(ele.profiles, file = "connectivite/data/clean/elevation.profiles.RDS") } # RDS fonctionne mieux avec ma liste que RData// save(ll.clean, file = "connectivite/data/clean/ll.clean.RData") }
+
 
