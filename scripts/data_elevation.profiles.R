@@ -72,7 +72,15 @@ ele.profiles$lat.long <- paste0(ele.profiles$trnsct.uid.pp.rep.aaaa, ";", ele.pr
 
 lat.long.column <- data.frame(unique(ele.profiles$lat.long))
 colnames(lat.long.column)[1] <- "trnsct.uid.aaaa;lat;long;location"
-write_csv(lat.long.column, file = "/Users/Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectitite_PhD_Mergin_26nov24/_microtopo_lat.long.csv")
+
+# ============================================================================= /
+# Décision d'archivage de version existante ----
+# ============================================================================= /
+# explication : si les fichiers N'existent PAS déjà, écrire les fichiers
+# s'ils existent, aller vérifier ce qu'en faire, et écraser/réécrire en conservant la version précédante au besoin (uncomment suivant)
+if("_microtopo_lat.long.csv" %in% list.files("/Users/Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectivite_PhD_Mergin_20260824/_Connectitite_PhD_Mergin_20260824/"))  {
+  stop("Attention, un fichier du même nom se trouve dans le dossier. En outrepassant cet avertissement, le fichier ancier sera effacé et remplacé.") }
+# write_csv(lat.long.column, file = "/Users/Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectivite_PhD_Mergin_20260824/_Connectitite_PhD_Mergin_20260824/_microtopo_lat.long.csv")
 
 # ============================================================================= /
 # Visualisation des fichier bruts ----
@@ -91,9 +99,9 @@ mes_graphiques <- wrap_plots(chaque.graph,
                              widths = 2, 
                              heights = 10)
 # merci à l'IA qui m'a aidée... débuts avec purrr / prompt : "faire un graphique par objet dans une liste avec map() et R"
-# ggsave(mes_graphiques, 
-#        filename = "connectivite/output/figures/mes_graphiques_elevation_20260116.jpeg",
-#        device = "jpeg", height = 120, width = 30, units = "cm")
+ggsave(mes_graphiques,
+       filename = "connectivite/output/figures/mes_graphiques_elevation_20261204.jpeg",
+       device = "jpeg", height = 250, width = 30, units = "cm", limitsize = FALSE)
 # arranger affichage de l'élévation, etc !
 # arriver à naviguer pour extraire le bon graph avec le mon level logger et afficher au dessus ou en background (?)
 
