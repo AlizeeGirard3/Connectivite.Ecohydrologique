@@ -24,7 +24,9 @@ if (!require("lubridate")) install.packages("lubridate")
 
 # Données, dossier directeur fonctions et à charger directement
 setwd("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD")
-source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/fonctions_phd_v3.2.R") 
+fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v")[-grep("^x.", list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v"))] # ^ : starts with
+source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
+
 ele.profiles <- readRDS("connectivite/data/clean/elevation.profiles.RDS") # ** scripts/data_elevation.profiles.R = créé le connectivite/data/clean/elevation.profiles.RDS" **
 
 # ============================================================================= /

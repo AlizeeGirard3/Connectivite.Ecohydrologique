@@ -99,7 +99,10 @@ toujours rouler les scripts à partir du nettoyage, vers les analyses
 rouler data_sites_all.R pour joindre les nouveaux UID annuels et les UID
 déjà analysés [...] Poursuivre le protocole d'usage
 
-X.X.n. data_water.table_all.vX.R -\> données bruttes (terrain) = -\>
+X.X.n. data_water.table_all.vX.R 
+-> météo journalière : tous sites dans station.ID.phd
+-> télécharger données annuelles (environ 1 mois de délais) sur météo stat (manuellement, spécifier plage de dates, bon nom, remplacer fichiers précédants)
+-\> données bruttes (terrain) = -\>
 travail dans le tableur brut :
 /Users/Aliz/Library/CloudStorage/OneDrive-UniversitéLaval/\_FIELD_LAB.WORK/\_Feuilles_données_pas_local/
 -\> extraire en-tête (nom de colonnes) + LIGNES complètes finales et

@@ -42,7 +42,9 @@ if (!require("readxl")) install.packages("readxl") # lire les excel
 # .rs.restartR()
 # setwd("/Users/Aliz/Library/CloudStorage/OneDrive-UniversitéLaval/_FIELD.LAB WORK 2025/Laboratoire/LOI")
 setwd("~/Documents/Doctorat/_R_Stats_PhD/connectivite")
-source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/fonctions_phd_v3.2.R")
+# charger packages généraux (+ récente version)
+fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v")[-grep("^x.", list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v"))] # ^ : starts with
+source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
 
 # Mise à jour données récentes, tree.core_all.xlsx ----
 # retrait de la date du nom des feuilles de données (aaaammjj_tree.core_all.xlsx -> tree.core_all.xlsx)

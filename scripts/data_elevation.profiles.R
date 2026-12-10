@@ -41,7 +41,10 @@ if (!require("plotly")) install.packages("plotly")
 
 # Données, dossier directeur fonctions et à charger directement
 setwd("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD")
-source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/fonctions_phd_v3.2.R") 
+# charger packages généraux (+ récente version)
+fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v")[-grep("^x.", list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v"))] # ^ : starts with
+source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
+
 # ici est créé le : connectivite/data/clean/elevation.profiles.RDS" **
 
 # ============================================================================= /
@@ -55,7 +58,7 @@ ele.profiles.raw <- readr::read_delim(
 
 ## nettoyage des données ----
 str(ele.profiles.raw)
-ele.profiles <- filter.raw.file(ele.profiles.raw) # script "fonctions_phd_v3.0.R"
+ele.profiles <- filter.raw.file(ele.profiles.raw) # script "fonctions_phd_vX.R"
 str(ele.profiles)
 colnames(ele.profiles)
 ele.profiles$distance.m <- round(as.numeric(ele.profiles$distance.m), digits = 2)

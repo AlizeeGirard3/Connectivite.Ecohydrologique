@@ -7,9 +7,11 @@
 # Fait par :      Alizée Girard
 # Affiliation :   ULaval
 # Date création initiale : 2025-04-16
-# Date mise à jour : 2025-12-01
+# Date mise à jour : 
+# - 2025-12-01
+# - 2026-12-10 utilisation (données annuelles), ajout de St-Raphael dans le station_id.phd
 # Caduque : mars 2026 -> fonctions utiles intégrées à fonctions_phd_v3.1.R
-# Pourquoi : Rechercher les stations pour inscrire dans le cal_data (corriger HOBO avec pression atmosphérique)
+# Pourquoi : Rechercher les stations pour inscrire dans le cal_data (corriger HOBO avec pression atmosphérique de la station météo)
 # Structure :
 # —— connectivite
 #         |—— archive
@@ -40,6 +42,10 @@ if (!require("sf")) install.packages("sf"); if (!require("lutz")) install.packag
 # .rs.restartR()
 setwd("~/Documents/Doctorat/_R.&.Stats_PhD")
 source("general.scripts/scripts/fonctions.R")
+# charger packages généraux (+ récente version)
+fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v")[-grep("^x.", list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v"))] # ^ : starts with
+source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
+
 
 # ============================================================================= /
 # Nettoyage et enregistrement en RDS ----
@@ -62,9 +68,21 @@ head(zones); str(zones)
 # station_id.phd[2,1:10] <- c("INK", "Inkerman","TRACADIE",6205,71719,48.01,-64.49, 49.50673, "1977", "2025-04-27") # MISCOU ISLAND (AUT)
 # station_id.phd[3,1:10] <- c("BRNTC", "Burnt Church","MIRAMICHI RCS", 10808,"AOYMS",47.01,-65.47,27.63049, "2020", "2022-12-14")
 # station_id.phd[4,1:10] <- c("PRO", "Président-Ouest","RIVIERE-DU-LOUP",8539,71578,47.81,-69.55,3.021966, "2003", "2025-11-22")
-# # station_id.phd[5,1:10] <- c("GPB", "Grande Plée Bleue", "BEAUPORT",27803,71578,46.8,-71.2,12.499890, "2003", "2025-11-22")
-# write.csv(station_id.phd, file = "connectivite/data/raw/station_id.phd.csv",  row.names = FALSE)
-# ok (1ier déc. 2025), ajouter des sites au besoin
+# station_id.phd[5,1:10] <- c("STR", "St-Raphael","TRACADIE",6205,71719,48.01,-64.49, 49.50673, "1977", "2025-04-27")
+# ## station_id.phd[5,1:10] <- c("GPB", "Grande Plée Bleue", "BEAUPORT",27803,71578,46.8,-71.2,12.499890, "2003", "2025-11-22")
+# # write.csv(station_id.phd, file = "connectivite/data/raw/station_id.phd.csv",  row.names = FALSE)
+# ## ok (1ier déc. 2025), ajouter des sites au besoin
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -76,7 +94,7 @@ head(zones); str(zones)
 
 # # 31 octobre 2025, télécharger indez MANUELLEMENT, mettre là (voir path ci-dessous)
 # ne fonctionne pas parce que données récentes toujours pas disponibles (1ier déc. 2025) ----
-# index <- readLines("~/Documents/Doctorat/_R.&.Stats_PhD/connectivite/data/Repertoire des stations FR.csv")[-c(1:3)] 
+# index <- readLines("~/Documents/Doctorat/_R.&.Stats_PhD/connectivite/data/Repertoire des stations FR.csv")[-c(1:3)]
 # if (!require("fs")) install.packages("fs") # pour obtenir la date de naissance du fichier
 # birth_time <- file_info("~/Documents/Doctorat/_R.&.Stats_PhD/connectivite/data/Repertoire des stations FR.csv") %>% 
 #   as.data.frame() %>% select(birth_time)
@@ -108,6 +126,8 @@ head(zones); str(zones)
 ## trouver le station_id (canada) ----
 if (!require("weathercan")) install.packages("weathercan") # Integrating data from weathercan (ECCC/CCCS), Gouvernement du Canada
 stations_dl()
+x <- stations()
+grep(x$station_name, "TRACADIE")
 stations_meta()
 # Package importation données de Meteostat (github quelconque)
 # if (!require("remotes")) install.packages("remotes") 

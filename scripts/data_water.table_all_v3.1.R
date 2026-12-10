@@ -44,12 +44,14 @@
 
 # Initialisation ----
 # Librairies
-# -> packages dans le code sourcé "fonctions_phd_v3.0.R"
+# -> packages dans le code sourcé "fonctions_phd_vX.R"
 
 # Données, dossier directeur fonctions et à charger directement
 # .rs.restartR()
-source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/fonctions_phd_v3.2.R")
 setwd("~/Documents/Doctorat/_R_Stats_PhD")
+# charger packages généraux (+ récente version)
+fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v")[-grep("^x.", list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v"))] # ^ : starts with
+source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
 
 # fichiers "R data serialized" (RDS) à charger directement
 # tidy.WTD.data <-readRDS("~/Documents/Doctorat/_R.&.Stats_PhD/connectivite/data/clean/tidy.WTD.data.RDS") # issu du code ci-présent
@@ -57,7 +59,7 @@ setwd("~/Documents/Doctorat/_R_Stats_PhD")
 
 # Données brutes aux données calibrées et propres (tidy) ====
 raw.ll.files.pre <- order.list(path = "connectivite/data/raw", pattern = "_odyssey|_hobo|_HOBO|barometric.station") # ordonner avec "barometric.station" en premier, pour ensuite aider à calibrer
-raw.ll.files <- filter.raw.file(object.to.filter = raw.ll.files.pre[[1]], path.filtering.object = "connectivite/data/raw/level_logger_calibration_all.csv") # script "fonctions_phd_v3.0.R"
+raw.ll.files <- filter.raw.file(object.to.filter = raw.ll.files.pre[[1]], path.filtering.object = "connectivite/data/raw/level_logger_calibration_all.csv") # script "fonctions_phd_v3.X.R"
 barometric.station <- raw.ll.files.pre[[2]]
 cal.data.file.pre <- filter.raw.file(path.filtering.object = "connectivite/data/raw/level_logger_calibration_all.csv") # © AlizéeGirard, script "fonctions_phd_vX.r"
 cal.data.file <- uid.to.columns(file.to.restructure = cal.data.file.pre, type = "cal.data") # © AlizéeGirard, script "fonctions_phd_vX.r"

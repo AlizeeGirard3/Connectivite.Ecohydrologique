@@ -6,7 +6,9 @@
 # Fait par :      Alizée Girard
 # Affiliation :   ULaval
 # Date création initiale : 2025-05-25
-# Date mise à jour : 14 avril janvier 2026 -> MAJ : enlevé données journalières et nettoyages pour fitter le data_water.table_all_v3.1.R
+# Date mise à jour : 
+# - 14 avril janvier 2026 -> MAJ : enlevé données journalières et nettoyages pour fitter le data_water.table_all_v3.1.R
+# - 10 décembre 2026 : utilisation -> 
 # Pourquoi : afficher données de MétéoStat et faire des analyses sur le jeu de données (corriger pour l'oscillation quotidienne)
 # Structure :
 # —— connectivite
@@ -45,8 +47,15 @@ if (!require("sf")) install.packages("sf") # GIS in R
 # Données, dossier directeur fonctions et à charger directement
 # .rs.restartR()
 setwd("~/Documents/Doctorat/_R_Stats_PhD")
-source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/fonctions_phd_v3.1.R")
+# charger packages généraux (+ récente version)
+fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v")[-grep("^x.", list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v"))] # ^ : starts with
+source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
 source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/general.scripts/scripts/fonctions_generales.R") # month.df
+
+# ============================================================================= /
+# Téléchargement données annuelles ----
+# ============================================================================= /
+# avant 2026-12-10 c'était encore le bordel; fonction trouvée dans fonctions_phd_v3.1.R, déménagée ici + inscrit version fonctions_phd_v3.2.R
 
 # ============================================================================= /
 # Lecture, agglomération des données ----

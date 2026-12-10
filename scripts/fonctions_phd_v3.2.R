@@ -212,7 +212,7 @@ filter.raw.file <- function(object.to.filter = NULL, path.filtering.object = NUL
 # canopy.peat.fauna <- read.xlsx("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/canopy.peat.fauna.xlsx")
 # file.to.restructure <- canopy.peat.fauna <- env.data.n.class
 ## CADUQUE path <- "~/Documents/Doctorat/_R.&.Stats_PhD/connectivite/data/raw/level_logger_calibration_all.csv"; file.to.restructure = NULL # CADUQUE (20261127)
-# cal.data.file <- uid.to.columns(file.to.restructure = cal.data.file.pre, type = "cal.data") # © AlizéeGirard, script "fonctions_phd_vX.r"
+# cal.data.file <- uid.to.columns(file.to.restructure = cal.data.file.pre, type = "cal.data", path = NULL) # © AlizéeGirard, script "fonctions_phd_vX.r"
 
 uid.to.columns <- function(file.to.restructure = NULL, type = NULL, path = NULL) { # other ou cal.data
   {
@@ -302,7 +302,7 @@ uid.to.columns <- function(file.to.restructure = NULL, type = NULL, path = NULL)
       }
       if(!colnames(file.0)[col.no] == "well.uid") {
         file.2 <- file.0 %>%
-          separate_wider_delim(colnames(file.0)[col.no], delim = ".", names = c(col.sequence[[match(colnames(file.0)[col.no], names(col.sequence))]]), cols_remove = F) #, too_few = "debug", too_many = "debug")
+          separate_wider_delim(colnames(file.0)[col.no], delim = ".", names = c(col.sequence[[match(colnames(file.0)[col.no], names(col.sequence))]]), cols_remove = ) #, too_few = "debug", too_many = "debug")
         cols.list[[col]] <- file.2
       }
       # coller les colonnes ensemble en joignant par l'identifiant unique

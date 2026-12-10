@@ -35,7 +35,10 @@ if (!require("ggnewscale")) install.packages("ggnewscale")
 
 # données et dossier de travail
 setwd("~/Documents/Doctorat/_R.&.Stats_PhD") # fonctions utiles et working directory
-source("/Users/Aliz/Documents/Doctorat/_R.&.Stats_PhD/connectivite/scripts/fonctions_phd_v3.0.R")
+# charger packages généraux (+ récente version)
+fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v")[-grep("^x.", list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v"))] # ^ : starts with
+source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
+
 tidy.weather.data <- readRDS("connectivite/data/clean/tidy.weather.data.RDS")
 
 # préparation de l'échelle

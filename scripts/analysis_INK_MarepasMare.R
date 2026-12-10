@@ -27,7 +27,9 @@ if (!require("DHARMa")) install.packages("DHARMa") # linear mixed models diagnos
 # Dossier de travail et fonctions
 # .rs.restartR()
 setwd("~/Documents/Doctorat/_R_Stats_PhD")
-source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/fonctions_phd_v3.2.R") # charger packages généraux
+# charger packages généraux (+ récente version)
+fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v")[-grep("^x.", list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v"))] # ^ : starts with
+source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
 # source("general.scripts/scripts/fonctions_generales.R")
 
 
@@ -82,7 +84,7 @@ str(tidy.cal.data)
 # pour les fins de comparer les groupes entre par et pas mare par distance, utiliser exp.unit_trmnt
 # si non pertinents, ces groupes peuvent être rassemblés par slope_relative distance
 
-## grouper ou créer groupes pour les compilation par réplicats (fonctions_phd_v3.2.R) ----
+## grouper ou créer groupes pour les compilation par réplicats (fonctions_phd_vX.R) ----
 tidy.WTD.INK <- left_join(tidy.WTD.INK.pre, tidy.cal.data, by = c("well.uid", "file.uid", "probe.brand"))
 colnames(tidy.WTD.INK)
 table(tidy.WTD.INK$well.uid)

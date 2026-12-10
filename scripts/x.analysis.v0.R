@@ -40,6 +40,9 @@
 
 # script contenant des fonctions utiles
 # source("scripts/_Alizee/fonctions.R")
+# charger packages généraux (+ récente version)
+fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v")[-grep("^x.", list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v"))] # ^ : starts with
+source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
 
 # autres librairies utiles, le cas échéant
 # # note : Autres packages chargés dans le script sourcé "fonctions.r". Notamment Tidyverse: méta package incluant dplyr, tidyr, purrr, stringr, lubridate, ect.

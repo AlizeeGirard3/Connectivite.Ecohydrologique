@@ -29,6 +29,9 @@ if (!require("gridExtra")) install.packages("gridExtra") # multiplot()
 
 # Dossier de travail et fonctions
 setwd("~/Documents/Doctorat/_R_Stats_PhD")
+# charger packages généraux (+ récente version)
+fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v")[-grep("^x.", list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", pattern = "fonctions_phd_v"))] # ^ : starts with
+source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
 source("general.scripts/scripts/fonctions_generales.R") # appel du fichier de métadonnées de projet
 
 # Import des fichiers de données récents
