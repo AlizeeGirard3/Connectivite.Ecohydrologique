@@ -7,7 +7,7 @@
 # Fait par :      Alizée Girard
 # Affiliation :   ULaval
 # Date création initiale : 2026-01-07
-# Date mise à jour : 
+# Date mise à jour : 2026-12-11 (utilisation)
 # Pourquoi : Visualisation des données de nappe non-traitées (raw), suivi des problèmes et décisions
 # NOTES : Lorsque résolu, je les place en bas du script
 
@@ -27,13 +27,13 @@ if (!require("ggplot2")) install.packages("ggplot2")
 
 # Fichiers à charger directement ----
 setwd("~/Documents/Doctorat/_R_Stats_PhD")
-tidy.WTD.data.df.import <- readRDS("connectivite/data/clean/tidy.WTD.data.df.RDS") # issu du code "data_water.table_all_v3.1"
-offsets.all <- readRDS("connectivite/data/clean/20260416_offsets.all.RDS") # issu du code "data_water.table_all_v3.1"
+tidy.WTD.data.df.import <- readRDS("connectivite/data/clean/tidy.WTD.data.df.RDS") # issu du code "data_water.table_all_vX.R"
+offsets.all <- readRDS("connectivite/data/clean/20260416_offsets.all.RDS") # issu du code "data_water.table_all_vX.R"
 
 # archives
-# tidy.cal.data <- readRDS("connectivite/data/clean/archive_v3.0/tidy.cal.data.RDS") # issu du code "data_water.table_all_v3.0"
-# tidy.WTD.data.df <- readRDS("connectivite/data/clean/archive_v3.0/tidy.WTD.data.df.RDS") # issu du code "data_water.table_all_v3.0"
-# tidy.WTD.data <- readRDS("connectivite/data/clean/archive_v3.0/tidy.WTD.data.RDS") # issu du code "data_water.table_all_v3.0"
+# tidy.cal.data <- readRDS("connectivite/data/clean/archive_v3.0/tidy.cal.data.RDS") # issu du code "data_water.table_all_vX.R"
+# tidy.WTD.data.df <- readRDS("connectivite/data/clean/archive_v3.0/tidy.WTD.data.df.RDS") # issu du code "data_water.table_all_vX.R"
+# tidy.WTD.data <- readRDS("connectivite/data/clean/archive_v3.0/tidy.WTD.data.RDS") # issu du code "data_water.table_all_vX.R"
 # extracted.list_data <- lapply(tidy.WTD.data, `[[`, 4)
 # tidy.WTD.data.df.9janv <- do.call(rbind, extracted.list_data)
 
@@ -77,9 +77,7 @@ tidy.WTD.data.offset <- full_join(tidy.WTD.data.df.import, offsets.all,
 
 
 ## Hobo ----
-
-
-## Sondes avec trop de glitch, à lisser ----
+### Sondes avec trop de glitch, à lisser ----
 # explications potentielles pour les glitch aléatoires : lorsque la nappe tombe en dessous de mon éventail de détection (sous la sonde)
 
 # je ne comprends pas mes commentaires ci-dessous (16 avril 2026)
@@ -118,3 +116,32 @@ data.to.sort <- tidy.WTD.data.df %>%
 # à 2025-10-16T15:00:01Z mesure raw = -94.43868 alors que les données avant et après sont à (voir suivant, fiable)
 (-50.34814-50.25113)/2 # je prends la moyenne et l'entre directement dans les données bruttes (.csv)
 
+### 10279777_20250106 # INK.ch2.EC.p40m.2024, puits trop court, hypothèse est qu'on détecte la variation de pression atmosphérique et non l'eau... ----
+# si code brisé, voir preuve ici : /Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/raw/10279777_20250106_preuve_détection_pression.atm_20261211.png
+if (!require("plotly")) install.packages("plotly")
+atm <- read.csv("connectivite/data/clean/meteoStat.data.hourly.INK.csv") |> 
+  mutate(source_calib = "atm", 
+         valeur_cm = pres.kpa.ms, # * 10.1972, # kpa en cm de colonne d'eau
+         date.time.tz.orig = as.POSIXct(date.time.ms, format = "%Y-%m-%d %H:%M:%S", tz = "UTC")) |> 
+  rename("raw.value.kPa_pres.abs" = valeur_cm)
+str(atm)
+
+graph_verif <- raw.ll.data |> 
+  mutate(source_calib = "original", 
+         date.time.tz.orig = as.POSIXct(date.JJ.MM.AAAA_time.HH.MM.SS, format = "%m/%d/%y %I:%M:%S %p", tz = "UTC"))
+str(graph_verif)
+
+graph_verif_atm <- bind_rows(graph_verif, atm) |> 
+  arrange(date.time.tz.orig)
+str(graph_verif_atm)
+
+graph <- plot_ly(
+  data = graph_verif_atm, 
+  x = ~ date.time.tz.orig, 
+  y = ~ raw.value.kPa_pres.abs, 
+  color = ~ as.factor(source_calib), 
+  type = 'scatter',
+  mode = 'lines')
+graph
+# fichier hydrostatique REJETÉ
+# fichier origiinal utilisé comme station barométrique

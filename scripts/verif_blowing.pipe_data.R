@@ -7,8 +7,9 @@
 # Fait par :      Alizée Girard
 # Affiliation :   ULaval
 # Date création initiale : 2026-01-07
-# Date mise à jour : 
-# Pourquoi : # Suivis de l'examination des données
+# Date mise à jour : 2026-12-11 (utilisation)
+# Pourquoi : 
+# Suivis de l'examination des données
 # Idée : avec l'erreur moyenne de bulleur, ajuster ou donner une fourchette d'erreur pour les Odyssey...
 # NOTES : 
 
@@ -27,6 +28,7 @@ if (!require("ggplot2")) install.packages("ggplot2")
 # if (!require("hrbrthemes")) install.packages("hrbrthemes") # theme_ipsum par disponible au 12 janvier 2026
 # install.packages('https://cran.r-project.org/src/contrib/Archive/hrbrthemes/hrbrthemes_0.1.0.tar.gz', type='source', repos=NULL)
 if (!require("viridis")) install.packages("viridis")
+if (!require("plotly")) install.packages("plotly")
 
 # Dossier directeur et sourçage ----
 # .rs.restartR()
@@ -37,11 +39,16 @@ setwd("~/Documents/Doctorat/_R_Stats_PhD")
 # tidy.WTD.data <- readRDS("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/clean/tidy.WTD.data.RDS") # issu du code "data_water.table_all_v3.1"
 # extracted.list_data <- lapply(tidy.WTD.data, `[[`, 4) # tidy.WTD.cata[[1]] -> data
 
-tidy.cal.data.v3.0 <- readRDS("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/clean/v3.0/tidy.cal.data.RDS") # issu du code "data_water.table_all_v3.0"
+tidy.cal.data.v3.0 <- readRDS("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/clean/x.archive_v3.0/tidy.cal.data.RDS") # issu du code "data_water.table_all_v3.0"
 # tidy.WTD.data.df <- readRDS("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/clean/tidy.WTD.data.df.RDS") # issu du code "data_water.table_all_v3.0"
-tidy.WTD.data.v3.0 <- readRDS("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/clean/v3.0/tidy.WTD.data.RDS") # issu du code "data_water.table_all_v3.0"
+tidy.WTD.data.v3.0 <- readRDS("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/clean/x.archive_v3.0/tidy.WTD.data.RDS") # issu du code "data_water.table_all_v3.0"
 extracted.list_data <- lapply(tidy.WTD.data.v3.0, `[[`, 4) # tidy.WTD.cata[[1]] -> data
 tidy.WTD.data.df.9janv <- do.call(rbind, extracted.list_data) # bind_rows identique à rbind, mais ne donne pas de message d'erreur
+{
+extracted.list_data <- lapply(tidy.WTD.data.v3.0, `[[`, 1) # tidy.WTD.data[[1]] -> data
+tidy.WTD.data.df.large.v3.0 <- do.call(rbind, extracted.list_data) # bind_rows identique à rbind, mais ne donne pas de message d'erreur
+}
+str(tidy.WTD.data.df.large.v3.0)
 
 # retrait de colonnes inutiles de tidy.cal.cata
 tidy.cal.data <- tidy.cal.data.v3.0
@@ -65,6 +72,7 @@ for (tidy.cal.data.line in 1:nrow(tidy.cal.data)) {
   probe.uid <- tidy.cal.data.line.df$probe.uid
   date.line <- tidy.cal.data.line.df$file.uid
   date.extraction <- sub(".*_", "", date.line)
+  in.bulleur.date.time.UTC.0 <- tidy.cal.data.line.df$in.bulleur.date.time.UTC.0
   
   # filtrer tidy.WTD.data.df (toutes données) par le file_uid & le moment de la mesure de bulleur
   tidy.WTD.data.match.cal.line <- tidy.WTD.data.df.9janv %>%
@@ -77,8 +85,9 @@ for (tidy.cal.data.line in 1:nrow(tidy.cal.data)) {
   hauteur.eau.cm <- tidy.WTD.data.match.cal.line$hauteur.eau.cm
   # 20853328_20250106
   # dataframe compilation données
-  water.table.verif[tidy.cal.data.line, 1:11] <- tibble("probe.uid" = probe.uid, # créer le dataframe de vérification pour les lignes "n" de la SNH "m"
+  water.table.verif[tidy.cal.data.line, 1:12] <- tibble("probe.uid" = probe.uid, # créer le dataframe de vérification pour les lignes "n" de la SNH "m"
                                                         "file.extraction.date" = date.extraction,
+                                                        "date.time" = in.bulleur.date.time.UTC.0,
                                                         "probe.measure.cm" = -1*(ifelse(length(tidy.WTD.data.match.cal.line$calibrated.value.cm) == 0, NA, tidy.WTD.data.match.cal.line$calibrated.value.cm)),
                                                         "bulleur.rel.to.surf.cm" = tidy.cal.data.line.df$bulleur.rel.to.surface.mm/10, 
                                                         "abs.diff.well.uid.cm" = abs(ifelse(length(tidy.WTD.data.match.cal.line$calibrated.value.cm) == 0, NA, (-1*tidy.WTD.data.match.cal.line$calibrated.value.cm)) - tidy.cal.data.line.df$bulleur.rel.to.surface.mm/10), # absolute value
@@ -94,7 +103,7 @@ for (tidy.cal.data.line in 1:nrow(tidy.cal.data)) {
 
 # ODYSSEY ----
 # tous les offsets
-tidy.cal.data.v3.0 <- readRDS("connectivite/data/clean/archive_v3.0/tidy.cal.data.RDS")
+tidy.cal.data.v3.0 <- readRDS("connectivite/data/clean/x.archive_v3.0/tidy.cal.data.RDS")
 tidy.cal.data <- tidy.cal.data.v3.0
 vérif.1 <- tidy.cal.data %>% 
   dplyr::filter(cal.no == "3",
@@ -130,8 +139,6 @@ hist(vérif.1$offset_cm, nclass = length(unique(vérif.1$offset_cm)))
 # exclure certaines données abérrantes ? Quel seuil ? J'ai choisi quantile de 70 % puisque respecte le 4 cm mentionné par Sylvain
 
 # #### 42564_20241125 ----
-water.table.verif$donnée.aberrente[water.table.verif$probe.uid == 42564 & water.table.verif$file.extraction.date == "20241125"] <- "aberrent"
-# #### 42564_20241125 ----
 # water.table.verif$donnée.aberrente[water.table.verif$probe.uid == 42564 & water.table.verif$file.extraction.date == "20251203"] <- "aberrent"
 ### 42565_20251203 ----
 
@@ -139,14 +146,6 @@ water.table.verif$donnée.aberrente[water.table.verif$probe.uid == 42564 & water
 
 # HOBO ----
 # fichiers/sondes en cours de résolution (résolus ci-dessous)
-#### 22063159_20251210 ----
-unique(water.table.verif[water.table.verif$probe.uid == 22063159,])
-# 35.4678290; bulleur #1 
-water.table.verif$donnée.aberrente[water.table.verif$probe.uid == 22063159 & water.table.verif$file.extraction.date == "20251210" & water.table.verif$bulleur.no == 1] <- "aberrent"
-# water.table.verif$measure.status[water.table.verif$probe.uid == 22063159 & water.table.verif$bulleur.no == 1] <- "rejected"
-# water.table.verif$measure.status[water.table.verif$probe.uid == 22063159 & water.table.verif$bulleur.no == 1] <- "accept.if.resolved"
-# # ne sais pas pourquoi/quoi faire encore // la mesure de bulleur 1 est à rejeter ?? les autres sont ok (erreur de lecture probable)
-
 #### 22220787_20251128 ----
 unique(water.table.verif[water.table.verif$probe.uid == 22220787 & water.table.verif$file.extraction.date == "20251128",])
 # well : STH.D2.m1m.2025.bis (sensé être tjrs proche de la surface)
@@ -174,6 +173,7 @@ tidy.WTD.data.df.9janv %>%
 # et que mon bulleur fait 121.92 pieds (CONFIRMER) - OUT = 53.82 cm
 # mais impossible que la sonde ait repéré de la nappe SOUS elle-même
 # ne sais pas pourquoi/quoi faire encore
+# la sonde a donc repéré la pression atmosphérique. Éliminer la donnée, interpoler (2026-12-11)
 
 #### 22224407_20250106 ----
 unique(water.table.verif[water.table.verif$probe.uid == 22224407,])
@@ -277,12 +277,84 @@ water.table.verif$donnée.aberrente[water.table.verif$probe.uid == 22224412] <- 
 # # [1] 147.9348
 # # non incorrigible !! éliminée
 
+
+#### 22063159_20251210 ----
+to.join <- unique(water.table.verif[water.table.verif$probe.uid == 22063159,]) |> 
+  mutate(date.time.tz.orig = lubridate::ymd_hms(date.time, tz = "UTC"), 
+         source_calib = "bulleur") |> 
+  rename(value.cm = "bulleur.rel.to.surf.cm")
+str(to.join)
+# 35.4678290; bulleur #1 
+water.table.verif$donnée.aberrente[water.table.verif$probe.uid == 22063159 & water.table.verif$file.extraction.date == "20251210" & water.table.verif$bulleur.no == 1] <- "aberrent"
+
+vérif_22063159_20251210 <- tidy.WTD.data.df.v3.0 |> 
+  dplyr::filter(file.uid == "22063159_20251210") |> 
+  rename(value.cm = "calibrated.value.cm")
+str(vérif_22063159_20251210)
+
+vérif_22063159_20251210.join <- full_join(vérif_22063159_20251210, to.join)
+
+graph <- plot_ly() |> 
+  add_lines(
+    data = vérif_22063159_20251210.join |> dplyr::filter(source_calib == "calibrated.value.cm"),
+    x = ~ date.time.tz.orig, # Remplacez par le nom exact de votre colonne de date
+    y = ~ -value.cm,  # Remplacez par le nom exact de votre colonne de valeur
+    name = "sonde"
+  ) |> 
+  # 2. Afficher des POINTS pour le bulleur
+  add_markers(
+    data = vérif_22063159_20251210.join |> dplyr::filter(source_calib == "bulleur"),
+    x = ~ date.time.tz.orig, 
+    y = ~ value.cm, 
+    name = "bulleur",
+    marker = list(size = 8) # Ajuste la taille des points pour bien les voir
+  )
+graph
+water.table.verif$measure.status[water.table.verif$probe.uid == 22063159 & water.table.verif$bulleur.no == 1] <- "rejected"
+# la mesure de bulleur 1 est à rejeter (ok supprimée 2026-12-11);  les autres sont ok (erreur de lecture probable)
+
+
+# #### 42564_20241125 ----
+water.table.verif$donnée.aberrente[water.table.verif$probe.uid == 42564 & water.table.verif$file.extraction.date == "20241125"] <- "aberrent"
+to.join <- unique(water.table.verif[water.table.verif$probe.uid == 42564 & water.table.verif$file.extraction.date == "20241125",]) |> 
+  mutate(date.time.tz.orig = lubridate::ymd_hms(date.time, tz = "UTC"), 
+         source_calib = "bulleur") |> 
+  rename(value.cm = "bulleur.rel.to.surf.cm")
+str(to.join)
+# -20.63; bulleur #1 
+
+vérif_42564_20241125 <- test |> 
+  dplyr::filter(file.uid == "42564_20241125") |> 
+  rename(value.cm = "calibrated.value.cm.lin")
+str(vérif_42564_20241125)
+
+vérif_42564_20241125.join <- full_join(vérif_42564_20241125, to.join)
+graph <- plot_ly() |> 
+  add_lines(
+    data = vérif_42564_20241125.join |> dplyr::filter(source_calib == "calibrated.value.cm"),
+    x = ~ date.time.tz.orig, # Remplacez par le nom exact de votre colonne de date
+    y = ~ -value.cm,  # Remplacez par le nom exact de votre colonne de valeur
+    name = "sonde"
+  ) |> 
+  # 2. Afficher des POINTS pour le bulleur
+  add_markers(
+    data = vérif_42564_20241125.join |> dplyr::filter(source_calib == "bulleur"),
+    x = ~ date.time.tz.orig, 
+    y = ~ value.cm, 
+    name = "bulleur",
+    marker = list(size = 8) # Ajuste la taille des points pour bien les voir
+  )
+graph
+water.table.verif$measure.status[water.table.verif$probe.uid == 22063159 & water.table.verif$bulleur.no == 1] <- "rejected"
+# la mesure de bulleur 1 est à rejeter (ok supprimée 2026-12-11);  les autres sont ok (erreur de lecture probable)
+# de plus, 2026-12-11 changé 1034 pour 778 dans cal.value.3 pris dans raw.value. Probablement un glitch, j'ai pris la dernière valeur avant le glitch potentiel pour voir si la droite allait être résolue. On voit que la variation est belle, je fais l'hypothèse que c'est une erreur de formule linéaire.
+# on ne peut pas voir le résultat de ce changement avec le présent code, voir le pdf des séries chronologie résultant (visualstion_water.table_vX.Rmd)
+
 # ============================================================================= /
 #  CHANTIER ----
 # ============================================================================= /
 
 # autres colonnes : quelconque stat -> erreur-type...
-
 water.table.verif.summrzd.well <- water.table.verif %>%
   select(!c(contains("NA."), donnée.aberrente)) %>%
   dplyr::filter(!startsWith(as.character(probe.uid), "4")) %>%
@@ -297,7 +369,7 @@ water.table.verif.plot.probe <- water.table.verif %>%
   dplyr::filter(!startsWith(as.character(probe.uid), "4")) %>%
   drop_na()
 
-# VÉRIF (initialement) ----
+# VÉRIF (initialement)
 # # fichiers de consigne de données
 # water.table.verif <- data.frame()
 # 
