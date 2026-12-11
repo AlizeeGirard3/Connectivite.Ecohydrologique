@@ -792,17 +792,17 @@ clean.to.calibrated_ll <- function(file.to.calibrate) {
     # Référence : Jutras et Bourgault, 2024, Version 2.0, section 7 (/Users/Aliz/Documents/Doctorat/_Connectivité/Protocoles (dossiers copiés du serveur A'24)/Leveloggers & Hauteur nappe phréatique/_HOBO_Protocole de mesure de nappe_2024-11-01_NE PAS DIFFUSER.docx)
     { # Calibration MeteoStat
       #### extraction des données de METEOSTAT //[auparavant : ECCC/CCCS] et ménage ----
-      pattern <- paste0("hourly.", files.uid.df$site.uid[i], ".csv") # non-corrigé par régression linéaire
+      pattern <- paste0("meteoStat.data.hourly.", files.uid.df$site.uid[i], ".csv") # non-corrigé par régression linéaire
       # pattern <- paste0("hourly*.res.", files.uid.df$site.uid[i]) # **
       # ** donnée de météo, avec seule modification = pression atm résiduelle après régression linéaire ~ température et effet aléatoire de station météo
       # voir script daily_weather_v2.0.R, créé vers avril 2026
-      meteoStat.data.hourly.site <- read.csv(paste0("connectivite/data/clean/", list.files(path = "connectivite/data/clean", pattern = pattern)))  # non-corrigé par régression linéaire
+      meteoStat.data.hourly.site <- read.csv(paste0("connectivite/data/clean/", list.files(path = "connectivite/data/raw", pattern = pattern)))  # non-corrigé par régression linéaire
       # meteoStat.data.hourly.res.site <- read.csv(paste0("connectivite/data/clean/", list.files(path = "connectivite/data/clean", pattern = pattern)))
 
       #### assembler données du HOBO et données de MeteoStat selon la date et l'heure ----
       # Jutras&Bourgault V2.0, 2024; étape a) Associer par dates et par heures les données mesurées par les sondes de niveau hydrostatique et la pression atmosphérique
       cal.meteoStat.data <- left_join(file.to.calibrate, meteoStat.data.hourly.site, by = join_by(date.time.UTC.0)) %>%
-        select("scan.id", "date.time.UTC.0","raw.value.kPa_pres.abs", "temperature_dC", contains("calibrated.value.cm"),
+        select("scan.id", "date.time.UTC.0", "raw.value.kPa_pres.abs", "temperature_dC", contains("calibrated.value.cm"),
                `date.AAAA-MM-JJ`, "time.HH.MM.SS", `date.time.tz.orig`, "date.time.ms", pres.kpa.ms, everything()) # enlever les nombreuses colonnes qui n'ont pas rapport dans ces démarches
       # cal.meteoStat.data <- left_join(file.to.calibrate, meteoStat.data.hourly.res.site, by = join_by(date.time.UTC.0)) %>%
       #   select("scan.id", "date.time.UTC.0","raw.value.kPa_pres.abs", "temperature_dC", contains("calibrated.value.cm"),

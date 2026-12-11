@@ -7,9 +7,11 @@
 # Affiliation :   ULaval
 # Date création initiale : 2025-05-25
 # Date mise à jour : 
-# - 14 avril janvier 2026 -> MAJ : enlevé données journalières et nettoyages pour fitter le data_water.table_all_v3.1.R
+# - avril/janvier 2026 -> MAJ : enlevé données journalières et nettoyages pour fitter le data_water.table_all_vX.R
 # - 10 décembre 2026 : utilisation -> 
-# Pourquoi : afficher données de MétéoStat et faire des analyses sur le jeu de données (corriger pour l'oscillation quotidienne)
+# Pourquoi : TÉLÉCHARGER données annuelles + nettoyer (en prévision usage calibration sonde dans script data_water.table_all_vX.R)
+# afficher données de MétéoStat
+# [au besoin, faire des analyses sur le jeu de données (corriger pour l'oscillation quotidienne)]
 # Structure :
 # —— connectivite
 #         |—— archive
@@ -53,9 +55,59 @@ source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/
 source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/general.scripts/scripts/fonctions_generales.R") # month.df
 
 # ============================================================================= /
-# Téléchargement données annuelles ----
+#  MeteoStat data (once a year : download and overwrite) ----
 # ============================================================================= /
 # avant 2026-12-10 c'était encore le bordel; fonction trouvée dans fonctions_phd_v3.1.R, déménagée ici + inscrit version fonctions_phd_v3.2.R
+# COMMENT/UNCOMMENT HERE (next line)
+### tableau avec les station ID de chaque site (utilisé ci-dessous)
+# source : meteoStat
+#### MANUELLEMENT : trouvé la station ID (canada+(lat, long) et la distance du site de recherche et trouver le station ID sur MeteoStat[-> sur le site de MétéoStat])
+# station_id.phd <- data.frame("phd.site.UID" = NA, "phd.site.name"= NA,"station_name" = NA, "station_id_canada" = NA, "station_id_MeteoStat" = NA,
+#                              "lat.station" = NA, "long.station" = NA, "dist_from_zone" = NA, "start.hourly" = NA, "end.hourly" = NA) # start et end à jour : 1ier décembre
+# station_id.phd[1,1:10] <- c("STH", "St-Henri","BEAUPORT",27803,71578,46.8,-71.2,18.14627, "2003", "2025-11-22")
+# station_id.phd[2,1:10] <- c("INK", "Inkerman","TRACADIE",6205,71719,48.01,-64.49, 49.50673, "1977", "2025-04-27") # MISCOU ISLAND (AUT)
+# station_id.phd[3,1:10] <- c("BRNTC", "Burnt Church","MIRAMICHI RCS", 10808,"AOYMS",47.01,-65.47,27.63049, "2020", "2022-12-14")
+# station_id.phd[4,1:10] <- c("PRO", iconv("Président-Ouest", to = "UTF-8-MAC"),"RIVIERE-DU-LOUP",8539,71578,47.81,-69.55,3.021966, "2003", "2025-11-22") # merci google IA pourm'aider à traiter mes noms de site avec un accent francophone...
+# station_id.phd[5,1:10] <- c("STR", "St-Raphael","TRACADIE",6205,71719,48.01,-64.49, 49.50673, "1977", "2025-04-27")
+# # write.csv(station_id.phd, file = "connectivite/data/raw/station_id.phd.csv", row.names = FALSE)
+## ok (10 déc. 2026), ajouter des sites au besoin
+
+## télécharger données horaires (10 décembre 2026 fonctionne)
+if (!require("data.table")) install.packages("data.table") # ℹ Use the conflicted package to force all conflicts to become errors    ---->>>>  devtools::install_github("r-lib/conflicted")
+if (!require("tidyverse")) install.packages("tidyverse") # méta package // gosser avec des suites de caractères, str_replace, [...]
+station_id.phd <- read.csv("connectivite/data/raw/station_id.phd.csv") # issu du script "Recherche_station_meteo_ID_v2.0.r"
+cur.year <- strsplit(as.character(Sys.Date()), "-")[[1]][1]
+years <- (2024:cur.year) # ajouter 2026 en 2026 et dans bind_rows aussi
+list.data.format <- c("hourly", "daily", "monthly", "normals") # ajouter boucle pour données d'autres type au besoin
+list.data.hourly <- list.data.format[1]
+meteoStat.site.year <- list()
+for(n in 1:nrow(station_id.phd)) {
+  for (i in 1:length(years)) {
+    # i<-3
+    URL <- paste0("https://data.meteostat.net/", list.data.hourly, "/", years[i],"/", station_id.phd$station_id_MeteoStat[n],".csv.gz")
+    temp <- tempfile()
+    download.file(url = URL, temp)
+    meteoStat.site.year[[i]] <- fread(temp)
+  }
+  aggr.meteoStat.site <- bind_rows(meteoStat.site.year) # ajouter 3e année et + (2026, +) ou coder différemment
+  write.csv(aggr.meteoStat.site,  paste0("connectivite/data/raw/meteoStat.data.hourly.", station_id.phd$phd.site.UID[n], ".csv"), row.names = FALSE)
+}
+{
+## CADUQUE : télécharger données quotidiennes (22 janvier 2026)
+# list.data.daily <- list.data.format[2]
+## for(n in 1:nrow(station_id.phd)) {
+##   for (i in 1:length(year)) {
+##     # n<-1
+##     URL <- paste0("https://data.meteostat.net/", list.data.daily, "/", year[i],"/", station_id.phd$station_id_MeteoStat[n],".csv.gz")
+##     temp <- tempfile()
+##     download.file(url = URL, temp)
+##     meteoStat.site.year[[i]] <- fread(temp)
+##   }
+##   aggr.meteoStat.site.daily <- bind_rows(meteoStat.site.year) # ajouter 3e année et + (2026, +) ou coder différemment
+##   write.csv(aggr.meteoStat.site.daily,  paste0("connectivite/data/raw/meteoStat.data.daily.", station_id.phd$phd.site.UID[n], ".csv"), row.names = FALSE)
+## }
+} # données quotidiennes
+# COMMENT/UNCOMMENT HERE (previous line)
 
 # ============================================================================= /
 # Lecture, agglomération des données ----
@@ -65,7 +117,7 @@ weather.files <- list.files(path = "connectivite/data/raw", pattern = "meteoStat
 # https://dev.meteostat.net/parameters
 # https://dev.meteostat.net/formats.html
 # https://dev.meteostat.net/faq.html
-zones <- read_sf("~Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectitite_PhD_Mergin_26nov24/Ecotone.restauration.zone.pt.shp") %>% # couche géomatique (QGIS) à laquelle référer avec la fonction read_sf("")
+zones <- read_sf("/Users/Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectivite_PhD_Mergin_20260824/_Connectitite_PhD_Mergin_20260824/Ecotone.restauration.zone.pt.gpkg") %>% # couche géomatique (QGIS) à laquelle référer avec la fonction read_sf("")
   as.data.frame(zones) %>% 
   dplyr::filter(descriptio == "Site confirmé")
 station_id.phd <- read.csv("connectivite/data/raw/station_id.phd.csv") # issu du script "Recherche_station_meteo_ID_v2.0.r", trouver "station.name"
@@ -85,7 +137,7 @@ for(file.no in 1:length(weather.files)) {
     mutate(station.name = station_id.phd$station_name[station_id.phd$phd.site.UID == site.uid],
            "site.uid" = site.uid,
            "tz" = tz,
-           date.time = make_datetime(year, month, day, hour, tz = tz)+1)
+           date.time = make_datetime(year, month, day, hour, tz = tz) + 1) # +1 SECONDE pour éviter les arrondissements
   
   weather.data.list[[file.no]] <- weather # placer dans la liste de recueil des fichiers, à l'endroit "file.no"
 }
@@ -95,8 +147,7 @@ tidy.weather.data.raw <- weather.data.list %>%
   map(~ .x %>% mutate(across(everything(), as.character))) %>% # d'abord, tout en caractères, car classe des NA en arrière plan posait problème
   reduce(full_join, na_matches = "na") %>% # précision de la gestion des NA pour débugger (voir code débuggage ci-dessous), cela ajoutait 13 lignes autrement; merci à GoogleIA pour l'aide au débuggage
   mutate(pres.kpa = as.numeric(pres)/10) %>%  # pression donnée en hPa (hectopascal). 1 hPa = 0,1 kPa. Example: convert 15 hPa to kPa: 15 hPa = 15 × 0.1 kPa = 1.5 kPa
-  select(site.uid, station.name, pres.kpa, pres_source, everything(), -"pres", -"X")
-
+  select(site.uid, station.name, pres.kpa, pres_source, everything(), -"pres") # avant nécessitait "-X" mais non nécessaire en date du 2026-12-10
 
 # ============================================================================= /
 # Relation pression atmophérique ~ température ambiante ----
