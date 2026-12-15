@@ -88,30 +88,45 @@ tree.core_join <- left_join(tree.core_all.pre.cols, tree.core.metadata, by = c("
 unique(tree.core_join$tree.core_sp)
 
 # ============================================================================= /
-#  Transformation vers/de interdatation ----
+#  Transformation vers/de interdatation (logiciel Dendro2022) ----
 # ============================================================================= /
 ## VERS format interdatation ----
 
 # ok // coller _R1 ou _R2 à la fin de tree.core_uid
-
 # diff .xlsx par RÉGION (QC, NB) et ESPÈCE (picmar, larlar) = 4 fichiers
+#       ok ID FICHIER
 # réordonner -> années
 # ligne-année, colonnes-échantillon
 # aucune autre information
 
-# region : PRO+STH (QC), BRNTC+INK+STR (NB); pas de carotte d'arbres à STR*
+# dir.create("data/extracted_raw/interdatation", showWarnings = FALSE) # une fois interdaté, mettre dans data/clean
+## region : PRO+STH (QC), BRNTC+INK+STR (NB); pas de carotte d'arbres à STR*
 tree.core_intrdatation <- tree.core_join |> 
   mutate(ech_UID = paste0(tree.core_uid, "_R", replicate.no),
          region = if_else(site.uid %in% c("PRO", "STH"), "QC", "NB"),
-         ID_fichier = paste0(region, "_", tree.core_sp)) |> 
+         ID_fichier = paste0(region, ".", tree.core_sp)) |> 
   select(!region) |> 
-  # group_by(ID_fichier) |> 
-  # group_split()
-# •	Scinder en sous-tableaux : Utilisez group_split() (de dplyr) qui transforme automatiquement votre grand tableau en une liste de petits dataframes, chacun correspondant exactement à une paire espèce × site existante (sans créer de fichiers vides pour les combinaisons inexistantes)# 3. Exporter en boucle silencieuse
-# •	Extraire les noms : Récupérez les clés uniques avec group_keys() dans le même ordre que le découpage pour construire dynamiquement les chemins de sortie (ex. dossier_sortie/SITE_ESPECE.csv).
-# •	Parcourir et écrire sans encombrer la console : Utilisez walk2() (du package purrr) pour parcourir simultanément la liste des sous-tableaux et la liste des noms de fichiers, en appliquant votre fonction d'exportation (write_csv(), write_xlsx(), etc.) à chaque paire. Contrairement à map(), walk() exécute l'action d'enregistrement sans rien afficher ni stocker inutilement en mémoire.
+  arrange(growth.year, tree.core_uid) # tri essentiel au pivotement
+  group_by(ID_fichier)
 
+noms_fichiers <- tree.core_intrdatation |>
+  group_keys() |>
+  mutate(chemin = paste0("data/extracted_raw/interdatation/", ID_fichier, ".csv")) |>
+  pull(chemin) # pull() is similar to $. It's mostly useful because it looks a little nicer in pipes, it also works with remote data frames, and it can optionally name the output.
+tree.core_intrdatation |> # scinder en liste de sous-tableaux et exporter chaque fichier
+  group_split() |> # crée une liste pour chaque groupe
+  walk2(noms_fichiers, ~ write_csv(.x, .y)) # chemin dynamique
 
+files <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/interdatation/")
+for (file in 1:length(files)) {
+  print(file)
+  file.path <- files[file]
+  df <- read.csv(paste0("data/extracted_raw/interdatation/", file.path)) |> 
+    select('tree.core_uid','growth.year','ring.width_mm') |> # enlever les colonnes inutiles dans Dendro2022
+    pivot_wider(names_from = tree.core_uid, values_from = ring.width_mm) # names_from: devient en-tête de colonnes; colonnes restantes deviennent automatiquement les lignes
+}
+# √ ajouter fonction attention, écrasement des données ***
+# √ suite DE interdatation **
 
 ## DE format interdatation ----
 
