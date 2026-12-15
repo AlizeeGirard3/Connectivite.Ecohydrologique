@@ -201,7 +201,8 @@ filter.raw.file <- function(object.to.filter = NULL, path.filtering.object = NUL
 }
 
 # uid.to.columns
-# file.to.restructure <- peat.sample_join ; type = "other"
+# file.to.restructure <- peat.sample_join ; type = "peat.sample"
+# file.to.restructure <- tree.core_all.pre.fltrd ; type = "tree.core"
 # ele.profiles <- readRDS(file = "~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/clean/elevation.profiles.RDS")
 # file.to.restructure <- microtopo <- env.data.n.class
 # vegetation_lower.str <- read.xlsx("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/vegetation_lower.str.xlsx")
@@ -218,7 +219,7 @@ uid.to.columns <- function(file.to.restructure = NULL, type = NULL, path = NULL)
   {
     col.sequence <- list() # idée : nom des colonnes à mettre dans col.sequence... y référer dans la boucle
     # mettre à jour les métadonnées de temps en temps (À FAIRE oct 2026/ ok janv.2026)
-    # col.sequence$tree.core_uid <- c("site.uid", "no", "year", "replicate.no") # replicate.no le cas échéant (vide autrement): si la carotte est complète et présente deux profils d'anneaux de croissance; à la fin car déterminé après attribution du UID
+    col.sequence$tree.core_uid <- c("site.uid", "no", "replicate.no", "year") # replicate.no le cas échéant (vide autrement): si la carotte est complète et présente deux profils d'anneaux de croissance; à la fin car déterminé après attribution du UID
     col.sequence$trnsct.uid.pp.rep.aaaa <- c("site.uid", "chapter", "type", "perm.plot", "replicate.no", "year") # microtopographie
     col.sequence$trmnt.uid <- c("site.uid", "chapter", "type") # 
     # col.sequence$trmnt.uid.orient.NO.aaaa <- c("site.uid", "chapter", "type", "orientation", "transect.replicate", "year") # caduque mise à jour : trnsct.uid.pp.rep.aaaa pour uniformiser entre les chapitres pour la microtopo
@@ -233,13 +234,41 @@ uid.to.columns <- function(file.to.restructure = NULL, type = NULL, path = NULL)
     col.sequence$well.uid$chap2 <- c("site.uid", "chapter", "type", "relative.distance", "year")
     col.sequence$well.uid$chap3 <- c("site.uid", "chapter", "type", "relative.distance", "year")
   }
-  if(type == "other") {
-    renommer_regle.1 <- c("tree.core_NO.temp.col.name" = "tree.core_uid")
+  if(type == "tree.core") {
+    # renommer_regle.1 <- c("tree.core_NO.temp.col.name" = "tree.core_uid") # pour ne pas perdre le UID original de tree.core_uid dans le fichier peat_sample
+    # renommer_regle.2 <- c("tree.core_uid" = "tree.core_NO.temp.col.name")
+    # file <- file.to.restructure %>% 
+    #   dplyr::rename(any_of(renommer_regle.1)) %>% # évite erreur si any_of("tree.core_uid") est vide
+    #   select(!c(any_of(c("site.uid")), 
+    #             matches("peat\\.samples_LOI_LAB\\.UID\\.[12]"), 
+    #             contains("probe.uid"))) %>% 
+    #   mutate(ID = as.character(row_number())) # créer une colonne d'ID unique par lequel joindre après la boucle
+    cols <- grep("uid", colnames(file.to.restructure), ignore.case = T) # colonnes avec uid à séparer en plusieurs colonnes
+    cols.list <- list()
+    for(col in seq_along(cols)) {
+      col.name <- colnames(file.to.restructure)[cols[col]] # assigne nom de colonne
+      target_names <- col.sequence[[col.name]] 
+      if (is.null(target_names)) {
+        stop(paste("Le nom de colonne", col.name, "n'est pas défini dans col.sequence"))}
+      file.2 <- file.to.restructure %>% 
+        separate_wider_delim(
+          cols = all_of(col.name), 
+          delim = ".", 
+          names = target_names, 
+          cols_remove = FALSE, 
+          too_few = "error", # "error" / "debug" ou voir ??tidyr::separate_wider_delim
+          too_many = "error")
+      cols.list[[col]] <- file.2
+    }
+    cols.df <- cols.list %>% # coller tout ensemble
+      reduce(~ full_join(.x, .y))
+  } 
+  if(type == "peat.sample") {
+    renommer_regle.1 <- c("tree.core_NO.temp.col.name" = "tree.core_uid") # pour ne pas perdre le UID original de tree.core_uid dans le fichier peat_sample
     renommer_regle.2 <- c("tree.core_uid" = "tree.core_NO.temp.col.name")
     file <- file.to.restructure %>% 
       dplyr::rename(any_of(renommer_regle.1)) %>% # évite erreur si any_of("tree.core_uid") est vide
-      select(!c(any_of("site.uid"), 
-                # contains("tree.core_uid"),
+      select(!c(any_of(c("site.uid")), 
                 matches("peat\\.samples_LOI_LAB\\.UID\\.[12]"), 
                 contains("probe.uid"))) %>% 
       mutate(ID = as.character(row_number())) # créer une colonne d'ID unique par lequel joindre après la boucle
@@ -710,16 +739,16 @@ clean.to.calibrated_ll <- function(file.to.calibrate) {
              prof_nappe_bulleur_cm = (bulleur.rel.to.surface.mm/10), # en cm // ok -> le out déjà retiré dans raw.to.clean_cal.data, c'est pourquoi on a bulleur au lieu de in.bulleur (valeur brutte)
              offset_cm = prof_nappe_odyssey_cm_plus.out - prof_nappe_bulleur_cm)
     
-    # vérfication des offsets
+    # caduque, supprimer (vérification des ODYSSEY que je n'ai plus, les problèmes pré 2026 ont été réglés) # vérfication des offsets
     nouvelle.ligne <- tibble(
         offsets = list(tidy.cal.bulleur.data$offset_cm[tidy.cal.bulleur.data$cal.no == "3"]), # & abs(tidy.cal.bulleur.data$offset_cm) <= 5]
         file.uid = files.uid.df$file.uid[i],
         time = list(tidy.cal.bulleur.data$date.time.UTC.0[tidy.cal.bulleur.data$cal.no == "3"]))
-    # ne fonctionne pas !! il faut faire une référence relative
-    # offset.all <- bind_rows(offset.all, nouvelle.ligne)
-    # # si j'élimine des données, transformer cal.data : dupliquer ligne, celle avec valeur erronnée = measure.status == rejected, puis
-    # # ligne dupliquée enlever la valeur aberrante (manière la plus simple)   
-    # # calcul du mean_offset // CADUQUE (16 avril 2026) : en enlevant les outliers + de 4 cm d'écart (vérifier avec Sylvain)
+    # # ne fonctionne pas !! il faut faire une référence relative
+    # # offset.all <- bind_rows(offset.all, nouvelle.ligne)
+    # # # si j'élimine des données, transformer cal.data : dupliquer ligne, celle avec valeur erronnée = measure.status == rejected, puis
+    # # # ligne dupliquée enlever la valeur aberrante (manière la plus simple)   
+    # # # calcul du mean_offset // CADUQUE (16 avril 2026) : en enlevant les outliers + de 4 cm d'écart (vérifier avec Sylvain)
     offset.all <- tidy.cal.bulleur.data$offset_cm[tidy.cal.bulleur.data$cal.no == "3"] # & abs(tidy.cal.bulleur.data$offset_cm) <= 5]    tidy.cal.bulleur.data$mean_offset_cm <- mean(offset.all) # ici ça devrait faire la moyenne sur les données, mais le tableur filtré pour conserver ligne approuvées (measure.status !== rejected)
     tidy.cal.bulleur.data$mean_offset_cm <- mean(offset.all)
     
@@ -881,18 +910,6 @@ clean.to.calibrated_ll <- function(file.to.calibrate) {
       
       # 3. Calculer la valeur (si idx est NA, le résultat sera automatiquement NA)
       ll.cal$calibrated.value.cm.blo <- round(tidy.cal.bulleur.data$bulleur.rel.to.surface.mm[idx] / 10, 2)
-      
-      # ll.cal$calibrated.value.cm.blo <- map_dbl( # merci à GoogleIA, j'apprends à utiliser la programmation fonctionnelle (l'univers PURRR)
-      #   ll.cal$date.time.UTC.0, 
-      #   ~ {
-      #     # On cherche l'index de la date correspondante (ll.cal$date.time.UTC.0 = .x) dans tidy.cal.bulleur.data.pre
-      #     idx <- match(
-      #       lubridate::round_date(.x, unit = "hour"), 
-      #       lubridate::round_date(tidy.cal.bulleur.data$in.bulleur.date.time.UTC.0, unit = "hour") # arrondir à l'heure la plus proche
-      #     )          # Si trouvé, on divise par 10, sinon on met NA
-      #     if (!is.na(idx)) round(tidy.cal.bulleur.data$bulleur.rel.to.surface.mm[idx]/10, 2) else NA_real_
-      #   }
-      # )
     } # vérification avec le bulleur, lorsque disponible
     
     # ajout de métadonnées

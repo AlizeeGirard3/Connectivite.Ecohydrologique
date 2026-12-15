@@ -78,7 +78,7 @@ tidy.WTD.data.offset <- full_join(tidy.WTD.data.df.import, offsets.all,
 
 ## Hobo ----
 ### Sondes avec trop de glitch, à lisser ----
-# explications potentielles pour les glitch aléatoires : lorsque la nappe tombe en dessous de mon éventail de détection (sous la sonde)
+# explications potentielles pour les glitch aléatoires : lorsque la nappe tombe en dessous de mon éventail de détection (sous la sonde) -> je détecte alors la pression atmosphérique
 
 # je ne comprends pas mes commentaires ci-dessous (16 avril 2026)
 # ## Deuxième signal à pas temporel constant (?)

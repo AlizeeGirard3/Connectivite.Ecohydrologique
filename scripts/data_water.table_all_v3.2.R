@@ -16,8 +16,8 @@
 # —— connectivite
 #         |—— archive
 #         |—— data
-#                     |—— raw
-#                     |—— extracted_raw    <- raw feuilles numériques terrain (plusieurs onglets pour un site), extrait en un df par onglet, tous site confondu (script "data_sites_all")
+#                     |—— raw  <- raw feuilles numériques terrain (plusieurs onglets pour un site)
+#                     |—— extracted_raw  <- chaque onglet du raw extrait en un df différent, tous site confondu (script "data_sites_all")
 #                     |—— clean
 #         |—— output
 #                     |—— data
@@ -27,7 +27,7 @@
 # version avec la calibration corrigée
 # V3.0 tranféré en fonctions dans "fonction_phd_v2.0.R" et complété la calibration automatisée des sondes Odyssey et Hobo
 # V3.1 ajout de la calibration avec SONDES BAROMÉTRIQUES dans FONCTIONS V3.1
-# V3.2 déplacement ICI du téléchargement des données météo annuelle obligatoires pour la calibration (était dans fonctions, mais utilisé 1x annuellement donc je le cherchais à tout coup); fonctions_phd_v3.3 aussi
+# V3.2 mise à jours annuelle
 
 # LEXIQUE :
 { 
@@ -57,7 +57,7 @@ fonctions.phd <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connect
 source(paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/scripts/", fonctions.phd[sort.list(fonctions.phd, decreasing = T)][1]))
 
 # fichiers "R data serialized" (RDS) à charger directement
-# tidy.WTD.data <-readRDS("~/Documents/Doctorat/_R.&.Stats_PhD/connectivite/data/clean/tidy.WTD.data.RDS") # issu du code ci-présent
+# tidy.WTD.data <- readRDS("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/clean/tidy.WTD.data.RDS") # issu du code ci-présent
 # tidy.WTD.data.df et tidy.cal.data systématiquement produits avec dernière version de tidy.WTD.data, par concaténation des sous-listes
 
 # ============================================================================= /
@@ -76,8 +76,8 @@ rm(list=c(ls(pattern='.pre')))
 tidy.WTD.data <- list()
 s = Sys.time() # compte le temps d'exécution
 for (i in 1:length(raw.ll.files)) {
-  # i <- X # début des ODYSSEY
-  # i <- 72
+# for (i in 166:length(raw.ll.files)) {
+  # i <- 158
   print(i)
   raw.ll.files[i]
   
@@ -112,7 +112,7 @@ for (i in 1:length(raw.ll.files)) {
   # rm(tz)
 }
 Sys.time()-s # temps d'exécution de la boucle
-# 2026-12-10: 1.351066 mins, 183 fichiers de série chronologique
+#  54.47962 à 1.351066 mins (2026-12-10)
 # warnings() # vérifier que les erreurs sont tjrs la meme affaire inutile 
 #-> incomplete final line, tenté de régler le problème, mais sans succès; 
 #-> parfois aussi des erreurs de parse (date/heure invalide, quelques lignes sur l'ensemble des données horaire != grave)
@@ -177,13 +177,14 @@ if("tidy.cal.data.RDS" %in% list.files("connectivite/data/clean"))  { # si TRUE 
   saveRDS(tidy.cal.data, file = "connectivite/data/clean/tidy.cal.data.RDS") 
   } # RDS fonctionne mieux avec ma liste que RData// save(ll.clean, file = "connectivite/data/clean/ll.clean.RData") }
 
-# 16 avril 2026; examination des offsets
-extracted.list_verif.data <- lapply(tidy.WTD.data, `[[`, 4) # tidy.WTD.data[[4]] -> offsets Odyssey
-offsets <- do.call(rbind, extracted.list_verif.data)
-offsets.all <- unnest(offsets, cols = c(offsets, time))
-# format RDS des tidy.cal.data (formaté en wide-to-long)
-if("20260416_offsets.all.RDS" %in% list.files("connectivite/data/clean"))  { # si TRUE = STOP et warning // si FALSE = continuer la boucle (donc rien, donc IF statement)
-  stop("Attention, un fichier du même nom se trouve dans le dossier. En outrepassant cet avertissement, le fichier ancien sera effacé et remplacé.")
-} else { 
-  saveRDS(offsets.all, file = "connectivite/data/clean/20260416_offsets.all.RDS") 
-  } # RDS fonctionne mieux avec ma liste que RData// save(ll.clean, file = "connectivite/data/clean/ll.clean.RData") }
+## CADUQUE, BRISÉ (tentative 11 déc 2026, en vain)
+# # 16 avril 2026; examination des offsets
+# extracted.list_verif.data <- lapply(tidy.WTD.data, `[[`, 4) # tidy.WTD.data[[4]] -> offsets Odyssey
+# offsets <- do.call(rbind, extracted.list_verif.data)
+# offsets.all <- unnest(offsets, cols = c(offsets, time))
+# # format RDS des tidy.cal.data (formaté en wide-to-long)
+# if("20260416_offsets.all.RDS" %in% list.files("connectivite/data/clean"))  { # si TRUE = STOP et warning // si FALSE = continuer la boucle (donc rien, donc IF statement)
+#   stop("Attention, un fichier du même nom se trouve dans le dossier. En outrepassant cet avertissement, le fichier ancien sera effacé et remplacé.")
+# } else { 
+#   saveRDS(offsets.all, file = "connectivite/data/clean/20260416_offsets.all.RDS") 
+#   } # RDS fonctionne mieux avec ma liste que RData// save(ll.clean, file = "connectivite/data/clean/ll.clean.RData") }

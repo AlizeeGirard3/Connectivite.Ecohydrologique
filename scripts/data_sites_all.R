@@ -157,7 +157,7 @@ for (n in names(env.data.sitewise[[1]])) { # n c'est chaque feuille dans env.dat
     select(any_of(c("site.uid", "perm.plot.uid.NO.quadrat.aaaa", "trmnt.uid.rel.dist.quadrat.aaaa")), everything())
   
   # #### uid.to.columns ----
-  env.data.n.class.uid.to.columns <- uid.to.columns(file.to.restructure = env.data.n.class, type = "other") |> # LONG; © AlizéeGirard, script "fonctions_phd_vX.r" (aide GGIA)
+  env.data.n.class.uid.to.columns <- uid.to.columns(file.to.restructure = env.data.n.class, type = "peat.sample") |> # LONG; © AlizéeGirard, script "fonctions_phd_vX.r" (aide GGIA)
     select(any_of(c("site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", "relative.distance", "quadrat.letter",
                     "year", "perm.plot.uid.NO.quadrat.aaaa", "trmnt.uid.rel.dist.quadrat.aaaa")), everything())
   
@@ -279,9 +279,13 @@ str(canopy.peat.fauna)
 #### tree.core.metadata ----
 # à chaque année, ajouter les nouvelles lignes d'UID sans écraser les données déjà remplies
 # obtenir les nouvelles données à partir de canopy.peat.fauna
-tree.core.metadata <- canopy.peat.fauna |>
+tree.core.metadata.pre <- canopy.peat.fauna |>
   select(contains(c("perm.plot.uid", "site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", "relative.distance",
                     "quadrat.letter", "year", "tree.core_sp", "tree.core_uid", "date.aaaa.mm.dd")))
+tree.core.metadata <- tree.core.metadata.pre |> # je veux que les plusieurs rayon de carotte dans une même case deviennent des lignes différentes (ex.tree.core_uid: INK.3.2.2026; INK.3.2.2026)
+  separate_longer_delim(tree.core_uid, delim = ";") |> 
+  mutate(tree.core_uid = toupper(trimws(tree.core_uid))) # trimws() : enlever les espaces, toupper() : tous en majuscule 
+  
 ##### enregistrement dans extracted_raw ----
 # pour toutes autres modification, passer au script "data_tree.core_all.R"
 saveRDS(tree.core.metadata, file = "data/extracted_raw/tree.core.metadata.RDS")
