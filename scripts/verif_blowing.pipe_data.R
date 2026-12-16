@@ -332,8 +332,8 @@ vérif_42564_20241125.join <- full_join(vérif_42564_20241125, to.join)
 graph <- plot_ly() |> 
   add_lines(
     data = vérif_42564_20241125.join |> dplyr::filter(source_calib == "calibrated.value.cm"),
-    x = ~ date.time.tz.orig, # Remplacez par le nom exact de votre colonne de date
-    y = ~ -value.cm,  # Remplacez par le nom exact de votre colonne de valeur
+    x = ~ date.time.tz.orig,
+    y = ~ -value.cm,
     name = "sonde"
   ) |> 
   # 2. Afficher des POINTS pour le bulleur

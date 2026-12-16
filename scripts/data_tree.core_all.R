@@ -37,7 +37,9 @@
 # Librairies
 if (!require("tidyverse")) install.packages("tidyverse") # gosser avec des suites de caractères, str_replace, [...]
 if (!require("readxl")) install.packages("readxl") # lire les excel
-if (!require("stringr")) install.packages("stringr") # lire les excel
+if (!require("stringr")) install.packages("stringr") # trouver séquences charactères en REGEX
+if (!require("plotly")) install.packages("plotly") # graph interactifs
+
 
 # Données, dossier directeur fonctions et à charger directement
 # .rs.restartR()
@@ -95,14 +97,25 @@ unique(tree.core_join$tree.core_sp)
 ## VERS format interdatation ----
 # dir.create("data/extracted_raw/interdatation", showWarnings = FALSE) # une fois interdaté, mettre dans data/clean
 ## region : PRO+STH (QC), BRNTC+INK+STR (NB); pas de carotte d'arbres à STR*
+### arrangements préliminaires au df ----
 tree.core_intrdatation <- tree.core_join |> 
-  mutate(ech_UID = paste0(tree.core_uid, "_R", replicate.no),
+  mutate(ech_UID.pre = paste0(tree.core_uid, "_R", replicate.no),
          region = if_else(site.uid %in% c("PRO", "STH"), "QC", "NB"),
          ID_fichier = paste0(region, ".", tree.core_sp)) |> 
   select(!region) |> 
   arrange(growth.year, tree.core_uid) |> # tri essentiel au pivotement
   group_by(ID_fichier)
-  
+
+### une fois que _RX est ajouté à ech_UID, modifier le ech_UID pour que DENDRO 2022 retrouve facilement les 2 échantillons à combiner en moyenne ----
+tree.core_intrdatation$ech_UID <- str_replace(tree.core_intrdatation$ech_UID.pre, "^([^.]+\\.[^.]+)\\.[0-9]+(?=\\.)", "\\1") # REGEX (merci à GGIA) : "^" -> part du début de la chaîne; ([^.]+\\.[^.]+\\.)-> capture le 1er bloc + 1er point + 2e bloc + 2e point dans le groupe \\1 (#1); [0-9]+ : sélectionne chiffre situé juste après ce 2e point; (?=\\.) : vérifie qu'un 3e point suit juste après (sans l'inclure, évite double point ..; remplacement \\1 -> "\\1" est une référence arrière (backreference), recolle groupe #1
+# ## séquence pour revenir au tree.core_UID, utiliser sur df FINAL (post-interdatation ou modifications du df original aaaammjj_tree.core_all.xlsx)
+# tree.core_intrdatation$tree.core_UID.final <- str_replace(
+#   tree.core_intrdatation$ech_UID,
+#   "^([^.]+\\.[^.]+\\.)(.*)_R([1-2])$", # (capture le 1e groupe, soit avant le 2e point), (capture le 2e groupe, soit après _R)$ si ce 2e groupe est exactement à la fin de la chaîne de caractères
+#   "\\1\\3.\\2") # recolle les groupes dans cet ordre avec un point entre 3 et 2 (dans stringr, le point n'est pas un motif regex...)
+# any(tree.core_intrdatation$tree.core_UID.final == tree.core_intrdatation$tree.core_uid)
+# ## [1] FALSE (2026-12-16)
+
 noms_fichiers <- tree.core_intrdatation |>
   group_keys() |>
   mutate(chemin = paste0("data/extracted_raw/interdatation/", ID_fichier, ".csv")) |>
@@ -127,10 +140,19 @@ for (file in 1:length(files)) {
   print(file)
   file.path <- files[file]
   df <- read.csv(paste0("data/extracted_raw/interdatation/", file.path)) |> 
-    select('tree.core_uid','growth.year','ring.width_mm') |> # enlever les colonnes inutiles dans Dendro2022
-    pivot_wider(names_from = tree.core_uid, values_from = ring.width_mm) |> # names_from: devient en-tête de colonnes; colonnes restantes deviennent automatiquement les lignes
+    select('ech_UID','growth.year','ring.width_mm') |> # enlever les colonnes inutiles dans Dendro2022
+    pivot_wider(names_from = ech_UID, values_from = ring.width_mm) |> # names_from: devient en-tête de colonnes; colonnes restantes deviennent automatiquement les lignes
     select(growth.year, sort(tidyselect::peek_vars()))
   files.list[[file]] <- df
+  
+  { ## visualisation, données originales (DENDRO 2022 ombine les rayons en moyenne + applique un spleen)
+  # graph <- plot_ly() |> 
+  #   add_lines(
+  #     data = df,
+  #     x = ~ growth.year,
+  #     y = ~ ring.width_mm) 
+  # graph
+    } ## visualisation (caduque), données originales (DENDRO 2022 ombine les rayons en moyenne + applique un spleen)
 }
 ### métadonnées ----
 metadata.pre <- data.frame("df" = 1:4, "content" = files, "nb.ech" = purrr::map_int(files.list, ~ ncol(.x) - 1), "nb.lines" = purrr::map_int(files.list, ~ nrow(.x)))
@@ -145,6 +167,30 @@ tree.core.metadata[[2]] <- metadata # où la liste [[1]] (extraction brutte de d
 saveRDS(tree.core.metadata, file = "data/extracted_raw/tree.core.metadata.RDS")
   
 ## DE format interdatation ----
+## test 2026-12-16
+# files <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/interdatation/")
+# files.list <- list()
+# for (file in 1:length(files)) {
+#   # file <- 3
+#   print(file)
+#   file.path <- files[file]
+#   df <- read.csv(paste0("data/extracted_raw/interdatation/", file.path)) |> 
+#     select('ech_UID','growth.year','ring.width_mm') |> # enlever les colonnes inutiles dans Dendro2022
+#     pivot_wider(names_from = ech_UID, values_from = ring.width_mm) |> # names_from: devient en-tête de colonnes; colonnes restantes deviennent automatiquement les lignes
+#     select(growth.year, sort(tidyselect::peek_vars()))
+#   files.list[[file]] <- df
+#   }
+# ## séquence pour revenir au tree.core_UID, utiliser sur df FINAL (post-interdatation ou modifications du df original aaaammjj_tree.core_all.xlsx)
+# tree.core_intrdatation$tree.core_UID.final <- str_replace(
+#   tree.core_intrdatation$ech_UID,
+#   "^([^.]+\\.[^.]+\\.)(.*)_R([1-2])$", # (capture le 1e groupe, soit avant le 2e point), (capture le 2e groupe, soit après _R)$ si ce 2e groupe est exactement à la fin de la chaîne de caractères
+#   "\\1\\3.\\2") # recolle les groupes dans cet ordre avec un point entre 3 et 2 (dans stringr, le point n'est pas un motif regex...)
+# any(tree.core_intrdatation$tree.core_UID.final == tree.core_intrdatation$tree.core_uid)
+# ## [1] FALSE (2026-12-16)
+
+
+# [à faire]
+
 
 
 # ____________ CHANTIER - CHANTIER - CHANTIER - CHANTIER____________
