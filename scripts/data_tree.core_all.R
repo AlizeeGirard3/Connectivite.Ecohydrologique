@@ -37,6 +37,7 @@
 # Librairies
 if (!require("tidyverse")) install.packages("tidyverse") # gosser avec des suites de caractères, str_replace, [...]
 if (!require("readxl")) install.packages("readxl") # lire les excel
+if (!require("stringr")) install.packages("stringr") # lire les excel
 
 # Données, dossier directeur fonctions et à charger directement
 # .rs.restartR()
@@ -76,7 +77,8 @@ colnames(tree.core_all.pre.cols)
 nrow(tree.core_all.pre.cols)
 
 ## tree.core.metadata ----
-tree.core.metadata <- tree.core.metadata.pre |> 
+tree.core.metadata <- list()
+tree.core.metadata[[1]] <- tree.core.metadata.pre |> 
   select(!c("year", date.aaaa.mm.dd, quadrat.letter)) # enlever la colonne année des métadonnées, l'année des carotte est une métadonnée qui permet d'interdater
 str(tree.core.metadata)
 colnames(tree.core.metadata)
@@ -84,21 +86,13 @@ nrow(tree.core.metadata)
 head(tree.core.metadata)
 
 ## join ----
-tree.core_join <- left_join(tree.core_all.pre.cols, tree.core.metadata, by = c("tree.core_uid", "site.uid")) # j'ai pas toutes les années dans tree.core.metadata ça créait des erreurs, supprimé cette info
+tree.core_join <- left_join(tree.core_all.pre.cols, tree.core.metadata[[1]], by = c("tree.core_uid", "site.uid")) # j'ai pas toutes les années dans tree.core.metadata ça créait des erreurs, supprimé cette info
 unique(tree.core_join$tree.core_sp)
 
 # ============================================================================= /
 #  Transformation vers/de interdatation (logiciel Dendro2022) ----
 # ============================================================================= /
 ## VERS format interdatation ----
-
-# ok // coller _R1 ou _R2 à la fin de tree.core_uid
-# diff .xlsx par RÉGION (QC, NB) et ESPÈCE (picmar, larlar) = 4 fichiers
-#       ok ID FICHIER
-# réordonner -> années
-# ligne-année, colonnes-échantillon
-# aucune autre information
-
 # dir.create("data/extracted_raw/interdatation", showWarnings = FALSE) # une fois interdaté, mettre dans data/clean
 ## region : PRO+STH (QC), BRNTC+INK+STR (NB); pas de carotte d'arbres à STR*
 tree.core_intrdatation <- tree.core_join |> 
@@ -106,28 +100,50 @@ tree.core_intrdatation <- tree.core_join |>
          region = if_else(site.uid %in% c("PRO", "STH"), "QC", "NB"),
          ID_fichier = paste0(region, ".", tree.core_sp)) |> 
   select(!region) |> 
-  arrange(growth.year, tree.core_uid) # tri essentiel au pivotement
+  arrange(growth.year, tree.core_uid) |> # tri essentiel au pivotement
   group_by(ID_fichier)
-
+  
 noms_fichiers <- tree.core_intrdatation |>
   group_keys() |>
   mutate(chemin = paste0("data/extracted_raw/interdatation/", ID_fichier, ".csv")) |>
   pull(chemin) # pull() is similar to $. It's mostly useful because it looks a little nicer in pipes, it also works with remote data frames, and it can optionally name the output.
+
+### décision d'archivage de version existante ----
+# explication : si les fichiers N'existent PAS déjà, écrire les fichiers
+# s'ils existent, aller vérifier ce qu'en faire, et écraser/réécrire en conservant la version précédante au besoin (uncomment suivant)
+if(all(noms_fichiers %in% list.files("data/extracted_raw/interdatation", full.names = T)))  {
+  stop("Attention, des fichiers du même nom se trouvent dans le dossier. En outrepassant cet avertissement, les fichiers ancien seront effacés et remplacés.") }
+
+#### écriture des fichiers (écrase version précédante, donc enregistrer fichier MODIFIÉ par DENDRO 2022 -> AUTRE DOSSIER (clean)) ----
 tree.core_intrdatation |> # scinder en liste de sous-tableaux et exporter chaque fichier
   group_split() |> # crée une liste pour chaque groupe
   walk2(noms_fichiers, ~ write_csv(.x, .y)) # chemin dynamique
 
+### modifications subséquentes (long to wide) ----
 files <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/interdatation/")
+files.list <- list()
 for (file in 1:length(files)) {
+  # file <- 3
   print(file)
   file.path <- files[file]
   df <- read.csv(paste0("data/extracted_raw/interdatation/", file.path)) |> 
     select('tree.core_uid','growth.year','ring.width_mm') |> # enlever les colonnes inutiles dans Dendro2022
-    pivot_wider(names_from = tree.core_uid, values_from = ring.width_mm) # names_from: devient en-tête de colonnes; colonnes restantes deviennent automatiquement les lignes
+    pivot_wider(names_from = tree.core_uid, values_from = ring.width_mm) |> # names_from: devient en-tête de colonnes; colonnes restantes deviennent automatiquement les lignes
+    select(growth.year, sort(tidyselect::peek_vars()))
+  files.list[[file]] <- df
 }
-# √ ajouter fonction attention, écrasement des données ***
-# √ suite DE interdatation **
-
+### métadonnées ----
+metadata.pre <- data.frame("df" = 1:4, "content" = files, "nb.ech" = purrr::map_int(files.list, ~ ncol(.x) - 1), "nb.lines" = purrr::map_int(files.list, ~ nrow(.x)))
+# nombre d'échantillon de chaque site
+ech <- purrr::map(files.list, ~ str_extract(colnames(.x)[-1], "(.*?)(?=\\.)")) # colnames - 1e colonnes (assurément "growth.year") // REGEX : (.*?) -> tout ce qu'il y a avant (lazy/non greedy); (?=\\.) -> avant le point, non-inclusif (positive look ahead)
+counts <- map_dfr(ech, ~ tibble(site = .x) |> count(site), .id = "df") |> # df = l'ordre correspond à la liste originale (files.list) mélange impossible tel quelle (2026-12-16)
+  mutate(df = as.integer(df)) |> 
+  pivot_wider(names_from = site, values_from = n, values_fill = 0)
+metadata <- full_join(metadata.pre, counts, by = "df") 
+# ajouter ce tableur à tree.core.metadata.RDS
+tree.core.metadata[[2]] <- metadata # où la liste [[1]] (extraction brutte de data_SITE.UID.xlsx) suivra toujours si je roule en entier les scripts dans l'ordre (ici liste [[1]] mise en place dans la section # Nettoyages, expolorations, join ----)
+saveRDS(tree.core.metadata, file = "data/extracted_raw/tree.core.metadata.RDS")
+  
 ## DE format interdatation ----
 
 
