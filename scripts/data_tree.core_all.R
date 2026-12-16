@@ -20,7 +20,7 @@
 #                     |—— extracted_raw (fichiers légèrement modifiés ou joints avec métadonnées ou quadrat_uid)
 #                     |—— clean
 #         |—— output
-#                     |—— data
+#                     |—— data (analysed)
 #                     |—— figures
 #         |—— scripts
 # NOTES : 
@@ -167,19 +167,21 @@ tree.core.metadata[[2]] <- metadata # où la liste [[1]] (extraction brutte de d
 saveRDS(tree.core.metadata, file = "data/extracted_raw/tree.core.metadata.RDS")
   
 ## DE format interdatation ----
-## test 2026-12-16
-# files <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/interdatation/")
-# files.list <- list()
-# for (file in 1:length(files)) {
-#   # file <- 3
-#   print(file)
-#   file.path <- files[file]
-#   df <- read.csv(paste0("data/extracted_raw/interdatation/", file.path)) |> 
-#     select('ech_UID','growth.year','ring.width_mm') |> # enlever les colonnes inutiles dans Dendro2022
-#     pivot_wider(names_from = ech_UID, values_from = ring.width_mm) |> # names_from: devient en-tête de colonnes; colonnes restantes deviennent automatiquement les lignes
-#     select(growth.year, sort(tidyselect::peek_vars()))
-#   files.list[[file]] <- df
-#   }
+## tests 2026-12-16
+
+# [à faire]
+
+
+# dir.create("data/clean/interdatation", showWarnings = FALSE) # une fois interdaté, mettre dans data/clean
+clean.files <- list.files("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/clean/interdatation/")
+clean.files.list <- list()
+# for (file in 1:length(clean.files)) {
+#   # clean.file <- 3
+#   print(clean.file)
+#   clean.file.path <- files[clean.file]|
+#   clean.df <- read.csv(paste0("data/clean/interdatation/", clean.file.path)) |> 
+#     pivot_longer()
+
 # ## séquence pour revenir au tree.core_UID, utiliser sur df FINAL (post-interdatation ou modifications du df original aaaammjj_tree.core_all.xlsx)
 # tree.core_intrdatation$tree.core_UID.final <- str_replace(
 #   tree.core_intrdatation$ech_UID,
@@ -188,10 +190,11 @@ saveRDS(tree.core.metadata, file = "data/extracted_raw/tree.core.metadata.RDS")
 # any(tree.core_intrdatation$tree.core_UID.final == tree.core_intrdatation$tree.core_uid)
 # ## [1] FALSE (2026-12-16)
 
+# combiner les df
+# retrouver format tidy
 
-# [à faire]
-
-
+#   clean.files.list[[file]] <- df
+#   }
 
 # ____________ CHANTIER - CHANTIER - CHANTIER - CHANTIER____________
 
