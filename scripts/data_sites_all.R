@@ -75,7 +75,7 @@ env.data.sitewise <- list()
 ## boucle pour chaque site, agglomérer les onglets pertinents ----
 for (i in 1:(length(raw.env.data))) {
   print(i)
-  # i<-1
+  # i<-
   
   raw.env.data.i <- read_excel_sheets_NO.BUGS(raw.env.data[i]) # script "fonction_phd_vX" (AG, 2025+)
   # LONG à cause de la conversion de TOUTE les cellules en texte
@@ -130,7 +130,7 @@ if(paste0(names(env.data.sitewise[[1]])[j],".csv") %in% list.files("/Users/Aliz/
 env.data.merged <- list()
 env.data.merged.sf <- list() # pour objets-sf seulement (incompatibles avec .csv ou .xlsx, enregistrer en .RDS ou .gpkg)
 for (n in names(env.data.sitewise[[1]])) { # n c'est chaque feuille dans env.data.sitewise // [[1]] pas grave lequel des site, car ils comportent les mm données
-  # 1 à 6 ce sont mes 6 sites
+  # 1 à 6 ce sont mes sites
   # n <- names(env.data.sitewise[[1]])[2]
   print(n)
   if(n == "microtopo") {
@@ -140,8 +140,8 @@ for (n in names(env.data.sitewise[[1]])) { # n c'est chaque feuille dans env.dat
                           env.data.sitewise[[2]][[n]],
                           env.data.sitewise[[3]][[n]],
                           env.data.sitewise[[4]][[n]],
-                          env.data.sitewise[[5]][[n]],
-                          env.data.sitewise[[6]][[n]])
+                          env.data.sitewise[[5]][[n]]) #,
+                          # env.data.sitewise[[6]][[n]])
   # autant de ligne que DE SITE sinon les sites ultérieurs vont manquer dans les données
   # caduque # env.data.n <- bind_rows(cat(paste0("env.data.sitewise[[", n, "]][[n]]"), ")")) # AJUSTER CETTE FORMULE au besoin
   env.data.n.pre <- env.data.sitewise %>%
@@ -199,51 +199,51 @@ for (n in names(env.data.sitewise[[1]])) { # n c'est chaque feuille dans env.dat
   
   ### .CSV "extracted_raw" SI NÉCESSAIRE (visualisation seulement)  ----
   ### COMMENT/UNCOMMENT HERE (next line)
-  path <- paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/", n,".csv")
-  if (file.exists(path)) Sys.chmod(path, mode = "0755") # donner accès à R pour modification
-  readr::write_excel_csv2(x = env.data.merged[[n]], file = path, na = "")
-  #### mise en lecture seule
-  Sys.chmod(path, mode = "0444", use_umask = FALSE) # "system change mode"
-  # Options : 0444 : lecture seule; 0666 : lecture & écriture
-  #### COMMENT/UNCOMMENT TO HERE (previous line)
-  
-  # x.ARCHIVES ----
-  # ARCHIVE : exporter en .xlsx / cause problèmes de type de données et impossible d'ajouter directement dans QGIS
-  #   writexl::write_xlsx(
-  #     env.data.merged[[n]],
-  #     path = paste0(
-  #       "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/",
-  #       n,
-  #       ".xlsx"))
-  # exporter en .csv
-  # ARCHIVE : exporter en .csv / cause problèmes de type de données et impossible d'ajouter directement dans QGIS
-  # readr::write_delim(
-  #     env.data.merged[[n]],
-  #     file = paste0(
-  #       "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/",
-  #       n,
-  #       ".csv"),
-  #     encoding = "UTF-8-BOM",
-  #     delim = ";") # encodage FRANÇAIS pour les commentaires
-  # ARCHIVE : ne fonctionne pas car incapable d'appliquer le format UTF-8-BOM
-  # write.table(
-  #   x = env.data.merged[[n]],
-  #   file = paste0(
-  #     "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/",
-  #     n,
-  #     ".csv"
-  #   ),
-  #   sep = ";",          # Force le point-virgule entre les colonnes (comme le csv2)
-  #   dec = ",",          # Conserve la virgule pour les décimales
-  #   row.names = FALSE,  # Évite d'ajouter des numéros de lignes parasites
-  #   na = "",            # Remplace les NA par du vide propre
-  #   fileEncoding = "UTF-8" # Assure la compatibilité des accents sur votre Mac
-  # )
-  # x.fin ----
-}
-print("Avertissement (microtopo) OK : il y a des lignes vides. Juste m'assurer d'avoir copié la coordonnée dans chaque ligne d'élévation-distance.")
-# enregistrement pour ouverture et visualisation rapide. Pour modifier, passer pas la boucle et faire chaque env.data.n individuellement
-saveRDS(env.data.merged, file = "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/env.data.merged.RDS")
+  #   path <- paste0("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/", n,".csv")
+  #   if (file.exists(path)) Sys.chmod(path, mode = "0755") # donner accès à R pour modification
+  #   readr::write_excel_csv2(x = env.data.merged[[n]], file = path, na = "")
+  #   #### mise en lecture seule
+  #   Sys.chmod(path, mode = "0444", use_umask = FALSE) # "system change mode"
+  #   # Options : 0444 : lecture seule; 0666 : lecture & écriture
+  #   #### COMMENT/UNCOMMENT TO HERE (previous line)
+  # 
+  #   # x.ARCHIVES ----
+  #   # ARCHIVE : exporter en .xlsx / cause problèmes de type de données et impossible d'ajouter directement dans QGIS
+  #   #   writexl::write_xlsx(
+  #   #     env.data.merged[[n]],
+  #   #     path = paste0(
+  #   #       "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/",
+  #   #       n,
+  #   #       ".xlsx"))
+  #   # exporter en .csv
+  #   # ARCHIVE : exporter en .csv / cause problèmes de type de données et impossible d'ajouter directement dans QGIS
+  #   # readr::write_delim(
+  #   #     env.data.merged[[n]],
+  #   #     file = paste0(
+  #   #       "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/",
+  #   #       n,
+  #   #       ".csv"),
+  #   #     encoding = "UTF-8-BOM",
+  #   #     delim = ";") # encodage FRANÇAIS pour les commentaires
+  #   # ARCHIVE : ne fonctionne pas car incapable d'appliquer le format UTF-8-BOM
+  #   # write.table(
+  #   #   x = env.data.merged[[n]],
+  #   #   file = paste0(
+  #   #     "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/",
+  #   #     n,
+  #   #     ".csv"
+  #   #   ),
+  #   #   sep = ";",          # Force le point-virgule entre les colonnes (comme le csv2)
+  #   #   dec = ",",          # Conserve la virgule pour les décimales
+  #   #   row.names = FALSE,  # Évite d'ajouter des numéros de lignes parasites
+  #   #   na = "",            # Remplace les NA par du vide propre
+  #   #   fileEncoding = "UTF-8" # Assure la compatibilité des accents sur votre Mac
+  #   # )
+  #   # x.fin ----
+  # }
+  # print("Avertissement (microtopo) OK : il y a des lignes vides. Juste m'assurer d'avoir copié la coordonnée dans chaque ligne d'élévation-distance.")
+  # # enregistrement pour ouverture et visualisation rapide. Pour modifier, passer pas la boucle et faire chaque env.data.n individuellement
+  # saveRDS(env.data.merged, file = "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/env.data.merged.RDS")
 ### COMMENT/UNCOMMENT TO HERE (previous line)
 
 
@@ -255,9 +255,9 @@ saveRDS(env.data.merged, file = "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/con
 
 ## env.data.merged ----
 ## LISTE des 4 onglets bruts extraits
-# env.data.merged <- readRDS("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/env.data.merged.RDS")
-# names(env.data.merged)
-## [1] "microtopo"            "canopy.peat.fauna"    "vegetation_trees.shr" "vegetation_lower.str"
+env.data.merged <- readRDS("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/env.data.merged.RDS")
+names(env.data.merged)
+# [1] "microtopo"            "canopy.peat.fauna"    "vegetation_trees.shr" "vegetation_lower.str"
 
 ## microtopo ----
 # microtopo <- readRDS("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/microtopo.RDS")
@@ -265,7 +265,7 @@ saveRDS(env.data.merged, file = "/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/con
 ## canopy.peat.fauna ----
 ### visualisation pour définir comment l'ouvrir ----
 # ne pas ouvrir en .csv ça chie
-# canopy.peat.fauna <- read.csv("data/extracted_raw/canopy.peat.fauna.csv", 
+# canopy.peat.fauna <- read.csv("data/extracted_raw/canopy.peat.fauna.csv",
 #                                             sep = ";", quote = "\"'",
 #                                             dec = ",", fileEncoding = "UTF-8-BOM") # bon formatage, puis, enregistrement en RDS
 canopy.peat.fauna <- readRDS("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/canopy.peat.fauna.RDS")
@@ -282,7 +282,7 @@ str(canopy.peat.fauna)
 tree.core.metadata.pre <- canopy.peat.fauna |>
   select(contains(c("perm.plot.uid", "site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", "relative.distance",
                     "quadrat.letter", "year", "tree.core_sp", "tree.core_uid", "date.aaaa.mm.dd")))
-tree.core.metadata <- tree.core.metadata.pre |> # je veux que les plusieurs rayon de carotte dans une même case deviennent des lignes différentes (ex.tree.core_uid: INK.3.2.2026; INK.3.2.2026)
+tree.core.metadata <- tree.core.metadata.pre |> # je veux, lorsque plusieurs rayons de carotte dans une même case, ces rayons deviennent des lignes différentes (ex.tree.core_uid: INK.3.2.2026; INK.3.2.2026)
   separate_longer_delim(tree.core_uid, delim = ";") |> 
   mutate(tree.core_uid = toupper(trimws(tree.core_uid))) # trimws() : enlever les espaces, toupper() : tous en majuscule 
   
@@ -295,7 +295,7 @@ saveRDS(tree.core.metadata, file = "data/extracted_raw/tree.core.metadata.RDS")
 # obtenir les nouvelles données à partir de canopy.peat.fauna
 peat.sample.metadata <- canopy.peat.fauna |>
   select(c("perm.plot.uid", "site.uid", "chapter", "type", "perm.plot.replicate", "perm.plot.type", 
-           "relative.distance", "quadrat.letter", "year", , contains("peat.sample_")))
+           "relative.distance", "quadrat.letter", "year", , contains("sample_")))
 # les prochaines manipulations sur les données de peat sont faites dans le script data_peat_all.R
 
 ##### enregistrement dans extracted_raw ----
@@ -304,9 +304,9 @@ saveRDS(peat.sample.metadata, file = "data/extracted_raw/peat.sample.metadata.RD
 
 
 ## vegetation_trees.shr, visualisation ----
-vegetation_trees.shr <- readRDS("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/vegetation_trees.shr.RDS")
-colnames(vegetation_trees.shr)
-str(vegetation_trees.shr)
+vegetation_trees.shr.pre <- readRDS("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/vegetation_trees.shr.RDS")
+colnames(vegetation_trees.shr.pre)
+str(vegetation_trees.shr.pre)
 
 ### separation heigth vs sp + abund ----
 # stratégie : éviter une situation où j'ai des hauteurs d'arbres/arbustes, et des NA dans dans nb.ind, diam.cm, circ.cm (NA)  

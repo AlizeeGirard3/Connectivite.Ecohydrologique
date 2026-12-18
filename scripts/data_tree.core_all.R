@@ -8,8 +8,7 @@
 # Affiliation :   ULaval
 # Date création initiale : 2026-11-10
 # Date mise à jour :
-# Pourquoi : 
-# tree cores data -> tidy
+# Pourquoi : tree cores data -> tidy
 # ** Données tirées de .csv (modifications dans /Users/Aliz/Library/CloudStorage/OneDrive-UniversitéLaval/_FIELD_LAB.WORK/_Feuilles_données_pas_local/aaaammdd_peat.csv)
 
 # Structure :
@@ -24,11 +23,9 @@
 #                     |—— figures
 #         |—— scripts
 # NOTES : 
-# À FAIRE dans script analysis : anova one-way : bulk density groupe-site ou pas ? (mixt des routes et écotone, et aussi en les séparant ?)
 #
 # LEXIQUE :
-# T : température
-# EC: conductivité électrique
+#
 ########################################################################## -
 
 # ============================================================================= /
@@ -83,7 +80,7 @@ tree.core.metadata <- list()
 tree.core.metadata[[1]] <- tree.core.metadata.pre |> 
   select(!c("year", date.aaaa.mm.dd, quadrat.letter)) # enlever la colonne année des métadonnées, l'année des carotte est une métadonnée qui permet d'interdater
 str(tree.core.metadata)
-colnames(tree.core.metadata)
+colnames(tree.core.metadata[[1]])
 nrow(tree.core.metadata)
 head(tree.core.metadata)
 

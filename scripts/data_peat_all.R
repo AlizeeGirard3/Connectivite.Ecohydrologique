@@ -7,9 +7,8 @@
 # Fait par :      Alizée Girard
 # Affiliation :   ULaval
 # Date création initiale : 2026-10-13
-# Date mise à jour :
-# Pourquoi : 
-# peat_data -> tidy
+# Date mise à jour : 2026-12-16
+# Pourquoi : peat_data -> tidy
 # ** Données tirées de peat.csv (modifications dans /Users/Aliz/Library/CloudStorage/OneDrive-UniversitéLaval/_FIELD_LAB.WORK/_Feuilles_données_pas_local/aaaammdd_peat.csv)
 
 # Structure :
@@ -29,6 +28,7 @@
 # LEXIQUE :
 # T : température
 # EC: conductivité électrique
+# LOI/PAF : loss on ignition/perte au feu
 ########################################################################## -
 
 # ============================================================================= /
@@ -58,7 +58,7 @@ if (length(list.files(path = "data/", pattern = "_peat")) != 0) { # s'il y a un 
 
 # Import données récentes
 peat.pre <- read.xlsx("data/raw/peat.xlsx")
-peat.sample.metadata <- readRDS("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/peat.sample.metadata.RDS")  # fonction uid.to.column() appliquée par le script qui a généré peat.sample.metadata.RDS (data_sites_all.R)
+peat.sample.metadata.pre <- readRDS("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/peat.sample.metadata.RDS")  # fonction uid.to.column() appliquée par le script qui a généré peat.sample.metadata.RDS (data_sites_all.R)
 # peat.sample_join <- readRDS("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/connectivite/data/extracted_raw/peat.sample_join.RDS")
 
 
@@ -68,9 +68,12 @@ peat.sample.metadata <- readRDS("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/con
 ## peat.pre ----
 str(peat.pre)
 colnames(peat.pre)
-nrow(peat.pre)
+nrow(peat.pre) # contient des "rejected"
 
 ## peat.sample.metadata ----
+peat.sample.metadata <- peat.sample.metadata.pre |> 
+  dplyr::filter(if_any(contains("sample_"), ~ !is.na(.) & !(. %in% c("NO", "NA")))) |> # si je n'ai pas pris d'échantillon (NO ou NA)
+  select(!contains("sample_")) # plus besoin de ces colonnes
 str(peat.sample.metadata)
 colnames(peat.sample.metadata)
 nrow(peat.sample.metadata)
@@ -80,49 +83,102 @@ nrow(peat.sample.metadata)
 # Nettoyages, complétions ----
 # ============================================================================= /
 ## calculs ----
-### masse échantillon ----
+### masse et densité échantillons ----
 # stratégie : soustration container mass, vérification de valeurs automatiquement calculées sur excel
-
 # association colonnes à comparer (pour effectuer les calculs dans une boucle)
-col.pairs <- data.frame(container.peat = c("peat.sample_BD_container.peat.mass_g", "peat.sample_LOI_container.mass.1_g", "peat.sample_LOI_container.mass.2_g"),
-                        container = c("peat.sample_BD_container.mass_g", "peat.sample_LOI_container.peat.mass.1_g", "peat.sample_LOI_container.peat.mass.2_g"), 
-                        peat = c("peat.sample_BD_dry.peat.mass_g", "peat.sample_LOI_dry.peat.mass.1_g", "peat.sample_LOI_dry.peat.mass.2_g"),
-                        name = c("BD.mass.R", "LOI.1_mass_R", "LOI.2_mass_R"))
-# boucle (ou l'art de se compliquer la vie)
+{ 
+  col.pairs <- data.frame(container.peat = c(colnames(peat.pre)[grep("BD_container.dry.peat", colnames(peat.pre))],
+                                           colnames(peat.pre)[grep("LOI_container.dry.peat.mass.", colnames(peat.pre))]),
+                        container = c(colnames(peat.pre)[grep("BD_container.mass", colnames(peat.pre))],
+                                      colnames(peat.pre)[grep("LOI_container.mass", colnames(peat.pre))]),
+                        peat = c(colnames(peat.pre)[grep("BD_dry.peat.mass", colnames(peat.pre))],
+                                 colnames(peat.pre)[grep("LOI_dry.peat.mass", colnames(peat.pre))]),
+                        volume = c(colnames(peat.pre)[grep("_cm3", colnames(peat.pre))],
+                                   rep("NA", 3)),
+                        container.ash = c("NA", colnames(peat.pre)[grep("LOI_container.ash.mass", colnames(peat.pre))]),
+                        ash = c("NA", colnames(peat.pre)[grep("LOI_ash.mass", colnames(peat.pre))]),
+                        name = c("BD.data.R", "LOI.1_mass_R", "LOI.2_mass_R", "LOI.3_mass_R"))
+} # col.pairs
+#### boucle (ou l'art de se compliquer la vie) ----
 for(pair in 1:nrow(col.pairs)) {
   
   ## définition des éléments de la boucle
   # pair <- 1
   print(pair)
   
-  (col.1 <- sym(col.pairs[pair, 1])) # rlang::sym() / convertit des chaînes de caractères en symbole pour utiliser l'opérateur bang-bang
-  (col.2 <- sym(col.pairs[pair, 2]))
-  
-  new.name <- col.pairs$name[pair]
-  
-  # calcul de la masse de l'échantillon uniquement
-  peat.pre <- peat.pre |> 
-    mutate(!!new.name := round(!!col.1 - !!col.2, 2)) # := walrus operator (l'opérateur morse)
-  
-  # vérification de la colonne créée (vs les calculs automatisés d'Excel (pour vérifications en laboratoire))
-  # et remplacement
+  ##### masse échantillon SEC (container.dry.peat - container = dry peat) ----
+  # vérification des calculs R (vs les calculs automatisés d'Excel (pour vérifications en laboratoire)) et remplacement
+  print("Échantillons secs: ")
+  (col.1 <- sym(col.pairs[pair, grep("container.peat", colnames(col.pairs))])) # rlang::sym() / convertit des chaînes de caractères en symbole pour utiliser l'opérateur bang-bang
+  (col.2 <- sym(col.pairs[pair, grep("^container$", colnames(col.pairs))])) # ^container$ : DU DÉBUT(^) À LA FIN ($)
+  (new.name <- col.pairs$name[pair])
   verif.pair.R <- peat.pre |> 
-    select(!!new.name) # := walrus operator (l'opérateur morse)
+    mutate(!!new.name := round(!!col.1 - !!col.2, 2)) |> # := walrus operator (l'opérateur morse)
+    select(!!new.name); head(verif.pair.R, 2)
+  (excel.col <- sym(col.pairs$peat[pair]))
+  verif.pair.Excel <- peat.pre |> # pré-calculé dans Excel
+    select(!!excel.col) |>
+    mutate(!!excel.col := round(!!excel.col, 3)); head(verif.pair.Excel, 2)
   
-  excel.col <- col.pairs$peat[pair]
-  verif.pair.Excel <- peat.pre |> 
-    select(!!excel.col) # := walrus operator (l'opérateur morse)
-  
-  if(all(na.omit(verif.pair.R == verif.pair.Excel)))  { 
-    # si TOUS TRUE (fonction all()) = utiliser valeurs calculées automatiquement dans excel
-    print("Valeur identique, ok.")
-    peat.pre <- peat.pre |> 
-      select(-!!new.name) # conserver les valeurs d'EXCEL, effacer la colonne !!new.name (elles sont identiques à la lumière du if())
-  } else { 
-    print("La colonne peat.sample_BD_dry.mass_g sera effacée et remplacée par le calcul automatisé de R.")
+  if(all(na.omit(verif.pair.R == verif.pair.Excel)))  { # si TOUS TRUE (fonction all()) = utiliser valeurs calculées automatiquement dans excel
+    print(paste0("Valeur identique, ok. Valeurs originales de ", excel.col, " conservées (arrondies)."))
+    } else { 
+    print(paste0("La colonne ", excel.col, " sera effacée et remplacée par le calcul automatisé de R; ", new.name, "."))
     peat.pre <- peat.pre |>
-      mutate(!!col.pairs$peat[pair] := round(!!col.1 - !!col.2, 2)) |> # conserver les NOUVELLES valeurs, effacer la colonne !!new.name (doublon exact)
-      select(-!!new.name)
+      mutate(!!excel.col := verif.pair.R) # conserver les NOUVELLES valeurs, effacer la colonne !!new.name (doublon exact)
+  }
+  rm(new.name)
+  
+  ##### BULK DENSITY (dry peat / volume.cm3) ----
+  if(pair == 1) {
+    print("Bulk density: ")
+    
+    # vérification des calculs R (vs les calculs automatisés d'Excel (pour vérifications en laboratoire)) et remplacement
+    (col.1 <- sym(col.pairs[pair, grep("^peat$", colnames(col.pairs))]))
+    (col.2 <- sym(col.pairs[pair, "volume"])) # 
+    (new.name <- col.pairs$name[pair])
+    verif.pair.R.vol <- peat.pre |> 
+      mutate(!!new.name := round(!!col.1 / !!col.2, 3)) |> 
+      select(!!new.name); head(verif.pair.R.vol, 2)
+    (excel.col.vol <- sym(colnames(peat.pre)[grep("_g.cm3", colnames(peat.pre))]))
+    verif.pair.Excel.vol <- peat.pre |> 
+      select(!!excel.col.vol) |> 
+      mutate(!!excel.col.vol := round(!!excel.col.vol, 3)); head(verif.pair.Excel.vol, 2)
+    
+    if(all(na.omit(verif.pair.R.vol == verif.pair.Excel.vol)))  { 
+      print(paste0("Valeur identique, ok. Valeurs originales de ", excel.col.vol, " conservées (arrondies)."))
+      peat.pre <- peat.pre |>
+        mutate(!!excel.col.vol := round(!!excel.col.vol, 3))
+      } else { 
+      print(paste0("La colonne ", excel.col.vol, " sera effacée et remplacée par le calcul automatisé de R; ", new.name, "."))
+      peat.pre <- peat.pre |>
+        mutate(!!excel.col.vol := verif.pair.R.vol) # conserver les NOUVELLES valeurs, effacer la colonne !!new.name (doublon exact)
+    }
+  }
+  ##### LOI (ash) ----
+  if(any(2:4 %in% pair)) { 
+    print("LOI: ")
+    
+    # vérification des calculs R (vs les calculs automatisés d'Excel (pour vérifications en laboratoire)) et remplacement
+    (col.1 <- sym(col.pairs[pair, grep("^container.ash$", colnames(col.pairs))])) # rlang::sym() / convertit des chaînes de caractères en symbole pour utiliser l'opérateur bang-bang
+    (col.2 <- sym(col.pairs[pair, grep("^container$", colnames(col.pairs))])) # ^container$ : DU DÉBUT(^) À LA FIN ($)
+    (new.name <- col.pairs$name[pair])
+    verif.pair.R.ash <- peat.pre |> 
+      mutate(!!new.name := round(!!col.1 - !!col.2, 4)) |> 
+      select(!!new.name);  table(verif.pair.R.ash)
+    (excel.col.ash <- sym(col.pairs$ash[pair]))
+    verif.pair.Excel.ash <- peat.pre |> # pré-calculé dans Excel
+      select(!!excel.col.ash) |>
+      mutate(!!excel.col.ash := round(!!excel.col.ash, 4)); table(verif.pair.Excel.ash)
+    
+    if(all(na.omit(verif.pair.R.ash == verif.pair.Excel.ash)))  { 
+      # si TOUS TRUE (fonction all()) = utiliser valeurs calculées automatiquement dans excel
+      print(paste0("Valeur identique, ok. Valeurs originales de ", excel.col.ash, " conservées."))
+    } else { 
+      print(paste0("La colonne ", excel.col.ash, " sera effacée et remplacée par le calcul automatisé de R; ", new.name, "."))
+      peat.pre <- peat.pre |>
+        mutate(!!excel.col := verif.pair.R)
+    }
   }
 }
 
@@ -144,24 +200,39 @@ peat.pre <- peat.pre |>
 peat.sample_join.pre <- full_join(peat.sample.metadata, peat.pre)
 
 ## filtre des lignes vides ----
-col.vector <- colnames(peat.pre)[!colnames(peat.pre) %in%
-                                   c("peat.sample_measure.status", "perm.plot.uid")] # spécification des colonnes à examiner (exclure colonnes qui ne sont jamais vides)
+col.vector <- colnames(peat.pre)[!colnames(peat.pre) %in% c("peat.sample_measure.status", "perm.plot.uid")] # spécification des colonnes à examiner (exclure colonnes qui ne sont jamais vides)
 peat.sample_join <- peat.sample_join.pre |> 
-  dplyr::filter(if_any(all_of(col.vector), ~ !is.na(.)))
+  dplyr::filter(if_any(all_of(col.vector), ~ as.vector(!is.na(.))))
+# 313 -> 234 obs (2026-12-16)
 
 ## éliminer objets intermédiaires ----
-rm(list = ls(.GlobalEnv, pattern = "\\.pre"))
+# rm(list = ls(.GlobalEnv, pattern = "\\.pre"))
 
 ## visualisation / lecture fichier ----
-peat.sample_join
 colnames(peat.sample_join)
-# cat(paste(colnames(peat.sample_join), collapse = ""))
+# cat(paste(colnames(peat.sample_join_fltrd), collapse = "','"))
 str(peat.sample_join)
 nrow(peat.sample_join)
 
 ## filtre global ----
-peat.sample_join_fltrd <- filter.raw.file(peat.sample_join) # script "fonction_phd_vX" (AG, 2025+)
+peat.sample_join_fltrd <- filter.raw.file(peat.sample_join) |> # script "fonction_phd_vX" (AG, 2025+)
+  select(!c(contains(c("dry.peat.mass", "date")), peat.sample_measure.status, peat.sample_UID_R.randNum, peat.sample_pH.EC_temperature_dC, peat.sample_EC_micS.cm, peat.sample_BD_cm3))
 colnames(peat.sample_join_fltrd) # √ ok enlevé métadonnées de traitement en laboratoire (voir fichier brut peat.pre au besoin)
+
+## large to long format
+cols <- c('peat.sample_corrEC_micS.cm','peat.sample_pH','peat.sample_BD_g.cm3','peat.sample_LOI_ash.mass.1_g','peat.sample_LOI_ash.mass.2_g','peat.sample_LOI_ash.mass.3_g')
+peat.sample_long <- peat.sample_join_fltrd |> 
+  pivot_longer(cols = cols, names_to = "analysis", values_to = "value") 
+
+
+
+##### RENDUE LÀ 2026-12-18 ##### 
+# me donne le nombre de décimale du type de donnée en ayant le + (soit 4), voir comment continuer pour décider quoi faire (3 bases de données ? dépend des anovas et affichages)
+
+
+
+
+
 
 
 # ============================================================================= /
