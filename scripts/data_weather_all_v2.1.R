@@ -17,7 +17,7 @@
 #         |—— archive
 #         |—— data
 #                     |—— raw
-#                     |—— extracted_raw    <- raw feuilles numériques terrain (plusieurs onglets pour un site), extrait en un df par onglet, tous site confondu (script "data_sites_all")
+#                     |—— extracted_raw
 #                     |—— clean
 #         |—— output
 #                     |—— data
@@ -60,25 +60,24 @@ source("/Users/Aliz/Documents/Doctorat/_R_Stats_PhD/general.scripts/scripts/fonc
 # avant 2026-12-10 c'était encore le bordel; fonction trouvée dans fonctions_phd_v3.1.R, déménagée ici + inscrit version fonctions_phd_v3.2.R
 # COMMENT/UNCOMMENT HERE (next line)
 ### tableau avec les station ID de chaque site (utilisé ci-dessous)
-# source : meteoStat
-#### MANUELLEMENT : trouvé la station ID (canada+(lat, long) et la distance du site de recherche et trouver le station ID sur MeteoStat[-> sur le site de MétéoStat])
-station_id.phd <- data.frame("phd.site.UID" = NA, "phd.site.name"= NA,"station_name" = NA, "station_id_canada" = NA, "station_id_MeteoStat" = NA,
-                             "lat.station" = NA, "long.station" = NA, "dist_from_zone" = NA, "start.hourly" = NA, "end.hourly" = NA) # start et end à jour : 1ier décembre
-station_id.phd[1,1:10] <- c("STH", "St-Henri","BEAUPORT",27803,71578,46.8,-71.2,18.14627, "2003", "2025-11-22")
-station_id.phd[2,1:10] <- c("INK", "Inkerman","TRACADIE",6205,71719,48.01,-64.49, 49.50673, "1977", "2025-04-27") # MISCOU ISLAND (AUT)
-station_id.phd[3,1:10] <- c("BRNTC", "Burnt Church","MIRAMICHI RCS", 10808,"AOYMS",47.01,-65.47,27.63049, "2020", "2022-12-14")
-station_id.phd[4,1:10] <- c("PRO", iconv("Président-Ouest", to = "UTF-8-MAC"),"RIVIERE-DU-LOUP",8539,71578,47.81,-69.55,3.021966, "2003", "2025-11-22") # merci google IA pourm'aider à traiter mes noms de site avec un accent francophone...
-station_id.phd[5,1:10] <- c("STR", "St-Raphael","TRACADIE",6205,71719,48.01,-64.49, 49.50673, "1977", "2025-04-27")
+#### MANUELLEMENT : trouver la station ID (canada+(lat, long) et la distance du site de recherche et trouver le station ID sur MeteoStat[-> sur le site de MétéoStat])
+# station_id.phd <- data.frame("phd.site.UID" = NA, "phd.site.name"= NA,"station_name" = NA, "station_id_canada" = NA, "station_id_MeteoStat" = NA,
+#                              "lat.station" = NA, "long.station" = NA, "dist_from_zone" = NA, "start.hourly" = NA, "end.hourly" = NA) # start et end à jour : 1ier décembre
+# station_id.phd[1,1:10] <- c("STH", "St-Henri","BEAUPORT",27803,71578,46.8,-71.2,18.14627, "2003", "2025-11-22")
+# station_id.phd[2,1:10] <- c("INK", "Inkerman","TRACADIE",6205,71719,48.01,-64.49, 49.50673, "1977", "2025-04-27") # MISCOU ISLAND (AUT)
+# station_id.phd[3,1:10] <- c("BRNTC", "Burnt Church","MIRAMICHI RCS", 10808,"AOYMS",47.01,-65.47,27.63049, "2020", "2022-12-14")
+# station_id.phd[4,1:10] <- c("PRO", iconv("Président-Ouest", to = "UTF-8-MAC"),"RIVIERE-DU-LOUP",8539,71578,47.81,-69.55,3.021966, "2003", "2025-11-22") # merci google IA pourm'aider à traiter mes noms de site avec un accent francophone...
+# station_id.phd[5,1:10] <- c("STR", "St-Raphael","TRACADIE",6205,71719,48.01,-64.49, 49.50673, "1977", "2025-04-27")
 # # write.csv(station_id.phd, file = "connectivite/data/raw/station_id.phd.csv", row.names = FALSE)
 ## ok (10 déc. 2026), ajouter des sites au besoin
 
 ## télécharger données horaires (10 décembre 2026 fonctionne)
-if (!require("data.table")) install.packages("data.table") # ℹ Use the conflicted package to force all conflicts to become errors    ---->>>>  devtools::install_github("r-lib/conflicted")
-if (!require("tidyverse")) install.packages("tidyverse") # méta package // gosser avec des suites de caractères, str_replace, [...]
-station_id.phd <- read.csv("connectivite/data/raw/station_id.phd.csv") # issu du script "Recherche_station_meteo_ID_v2.0.r"
+if (!require("data.table")) install.packages("data.table")
+if (!require("tidyverse")) install.packages("tidyverse")
+station_id.phd <- read.csv("connectivite/data/raw/station_id.phd.csv")
 cur.year <- strsplit(as.character(Sys.Date()), "-")[[1]][1]
-years <- (2024:cur.year) # ajouter 2026 en 2026 et dans bind_rows aussi
-list.data.format <- c("hourly", "daily", "monthly", "normals") # ajouter boucle pour données d'autres type au besoin
+years <- (2024:cur.year)
+list.data.format <- c("hourly", "daily", "monthly", "normals") # une boucle pour chaque type de données
 list.data.hourly <- list.data.format[1]
 meteoStat.site.year <- list()
 for(n in 1:nrow(station_id.phd)) {

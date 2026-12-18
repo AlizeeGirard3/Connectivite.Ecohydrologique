@@ -9,24 +9,17 @@
 # Date création : 2025-01-09
 # Date mise à jour : 2026-11-27 (HOBO -> hobo dans fxn order.list(), files.pre.1 et autres bagotilles) 
 # Pourquoi : 
-# Pour charger les fonctions utiles à traiter données de SHN
+# - Pour charger les fonctions utiles à traiter données
 # NOTES : 
 # V3.1 ajout de la calibration avec SONDES BAROMÉTRIQUES dans FONCTIONS V3.1
 # V3.2 nettoyage des données de MeteoStat HORS de ce script-ci, fait dans daily_weather_v2.0.R
-
-# SNH : sondes de niveau hydrostatique
-
-# La fonction s'applique à un fichier brut, traite, corrige et nettoye, et produit un fichier de données aux composantes identiques, peu importe le type de sonde.
-# Produit un dataframe rectangulaire. Les métadonnées sont à part (liste avec données + métadonnées + données de vérification).
-# Merci à Francis Lessard pour ses idées.
-# référer aux fonctions en sourçant ce script (ligne suivante)
-# source("/Users/Aliz/Documents/Doctorat/_R.&.Stats_PhD/connectivite/scripts/fonctions_phd_v2.0.R")
-
+# V3.3 mise à jour annuelle
 # life hack : options(warn = 2) # wrning converted to error (arrête la boucle au moment où l'avertissement arrive)
 
 # # LEXIQUE : 
+## SNH/ll : sondes de niveau hydrostatique, level loger (synonymes)
 # ms : MeteoStat
-# bs : barométrique
+# bs : sonde barométric sensor/ sonde barométrique
 ###########################################################################-
 
 message("Importation de paquet et chargement de fonctions pour le projet")
@@ -145,9 +138,9 @@ order.list <- function(path, pattern) {
 filter.raw.file <- function(object.to.filter = NULL, path.filtering.object = NULL, type = NULL) {
   
   ## BLOC 1 : filtrer les objets AUTRES QUE level_logger_calibration_all.csv (spécifier object.to.filter, path.filtering.object = NULL, type = NULL)
-  if (is.null(path.filtering.object) && !is.null(object.to.filter) && is.null(type)) { # monn code à 100%, raffiné avec GGIA nov 2026
+  if (is.null(path.filtering.object) && !is.null(object.to.filter) && is.null(type)) { # mon code à 100%, raffiné avec GGIA nov 2026
     status_cols <- c("measure.status", "peat.sample_measure.status", "tree.core_measure.status")
-    cols_to_drop <- c("picture.no", "observers", "comment", "container", "peat.sample_pH.EC", "peat.sample_BD")
+    cols_to_drop <- c("picture.no", "observers", "comment", "container") # , "sample_pH.EC", "sample_BD")
     
     object.to.filter.filtrd <- object.to.filter %>% 
       dplyr::filter(
@@ -418,6 +411,12 @@ order.cols <- function(target.file.2) {
 # ============================================================================= /
 #  Logger serial data import and cleaning ----
 # ============================================================================= /
+# Les fonctions s'appliquent à un fichier brut: traitent, corrigent et nettoyent, et produisent un fichier de données aux composantes identiques, peu importe le type de sonde.
+# Produit un dataframe rectangulaire. Les métadonnées sont à part (liste avec données + métadonnées + données de vérification).
+# Merci à Francis Lessard pour ses idées.
+# référer aux fonctions en sourçant ce script (ligne suivante)
+# source("/Users/Aliz/Documents/Doctorat/_R.&.Stats_PhD/connectivite/scripts/fonctions_phd_v2.0.R")
+
 ## data.metadata
 # path <- "connectivite/data/raw/10279769_INK_20250106_hobo.csv"
 # path <- "connectivite/data/raw/barometric.station.22063156_20251202.csv"
@@ -945,8 +944,8 @@ raw.to.clean_cal.data <- function(cal.data.file, time.zone) { # ne calibre pas e
            long.fil.cm = as.numeric(long.fil.cm))
   
   # ajout constante de distance de la sonde (CDS) : distance entre mesure de fil (voir protocole mesure de fil) et emplacement exact de la mesure de pression ou de mS/cm par la sonde
-  CDS <- data.frame(type = c("HOBO U20", "HOBO U20L", "ODYSSEY", "other"), # Hobo seulement : mesure longueur du fil tel que dans protocole; à la limite de la boîte de sonde. Les constantes de longueur de boîte de sonde à la sonde à l'interface intérieur de la sonde sont ajoutées à cette étape-ci.
-                    constante = c("12.93", "13.3", "0", "0")) %>%
+  CDS <- data.frame(type = c("HOBO U20", "HOBO U20L", "ODYSSEY", "other"), # Hobo seulement : mesure longueur du fil tel que dans protocole; à la limite de la "boîte" de sonde, voir protocole mesure longueur de fil. Les constantes de longueur de boîte de sonde à la sonde à l'interface intérieur de la sonde sont ajoutées à cette étape-ci.
+                    constante = c("12.93", "13.56", "0", "0")) %>%
     mutate_at('constante', as.numeric) # liste des types de SNH avec lesquelles j'ai pris des données; chaque "marque/modèle" (type) est traitée de façon différente
   brand.i <-  ifelse(length(cal.data.0$probe.brand[which(grepl(files.uid.df[i,1], cal.data.0$file.uid))])==0,"other", cal.data.0$probe.brand[which(grepl(files.uid.df[i,1], cal.data.0$file.uid))])
   cal.data.0$long.fil.CDS.cm <- cal.data.0$long.fil.cm + CDS$constante[CDS$type == brand.i]

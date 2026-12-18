@@ -68,7 +68,8 @@ coords <- c(zones$latitude[zones$site==site.name][1], zones$longitude[zones$site
 # OU inscrire manuellement les coordonnées dans l'objet "coords"
 # coords <- "inscrire manuellement" # format (exemple) :  num [1:2] 46.7 -71.1
 stations <- stations_search(coords = c(zones$latitude[zones$site == site.name][1],
-                                             zones$longitude[zones$site == site.name][1]), dist = 25)
+                                       zones$longitude[zones$site == site.name][1]),
+                            dist = 25)
 
 # aller sur le site : https://climate.weather.gc.ca/historical_data/search_historic_data_e.html ----
 # entrer les coordonnées pour trouver la distance de la station

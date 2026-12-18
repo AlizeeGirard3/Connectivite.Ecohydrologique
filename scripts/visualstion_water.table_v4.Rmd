@@ -28,27 +28,42 @@ Sometimes you may want to use another directory as the working directory. The us
 \newpage
 
 ## réparer ce chunk : une fois que j'aurai épluché les problèmes
+
 <!-- # Aperçu des offets - Sondes Odyssey -->
+
 <!-- ```{r, message = FALSE, echo = FALSE} -->
+
 <!-- #### bibliothèques à charger -->
+
 <!-- setwd("~/Documents/Doctorat/_R_Stats_PhD") # fonctions utiles et working directory -->
+
 <!-- if (!require("dplyr")) install.packages("dplyr") # pour manipulation donnees (pipe, etc) -->
+
 <!-- if (!require("ggplot2")) install.packages("ggplot2") -->
 
 <!-- tidy.cal.data <- readRDS("connectivite/data/clean/tidy.cal.data.RDS") -->
+
 <!-- vérif.1 <- tidy.cal.data%>% dplyr::filter(cal.no == "3") -->
+
 <!-- vérif.1 = vérif.1[-which(is.na(vérif.1$offset_cm)),] -->
+
 <!-- vérif.1$probe.uid <- as.character(vérif.1$probe.uid) -->
 
 <!-- graph.odyssey <- ggplot(vérif.1, aes(x = probe.uid, y = offset_cm)) + -->
-<!--   scale_y_continuous(breaks = seq(-160, 160, by = 20)) + -->
-<!--   geom_segment(aes(x=probe.uid, xend=probe.uid, y=0, yend=offset_cm)) + -->
-<!--   geom_point(size=1, color="red", fill=alpha("orange", 0.3), alpha=0.7, shape=21, stroke=2) + -->
-<!--   theme_bw() + theme(plot.title = element_text(hjust = 0.5), axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5)) + -->
-<!--   labs(title = "Offsets des sondes Odyssey,\npar identifiant unique de sonde\n(années confondues)") -->
-<!-- print(graph.odyssey) -->
-<!-- ``` -->
 
+<!--   scale_y_continuous(breaks = seq(-160, 160, by = 20)) + -->
+
+<!--   geom_segment(aes(x=probe.uid, xend=probe.uid, y=0, yend=offset_cm)) + -->
+
+<!--   geom_point(size=1, color="red", fill=alpha("orange", 0.3), alpha=0.7, shape=21, stroke=2) + -->
+
+<!--   theme_bw() + theme(plot.title = element_text(hjust = 0.5), axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5)) + -->
+
+<!--   labs(title = "Offsets des sondes Odyssey,\npar identifiant unique de sonde\n(années confondues)") -->
+
+<!-- print(graph.odyssey) -->
+
+<!-- ``` -->
 
 # Visualisation de la variation de la nappe phréatique et du positionnement du puits le long du transect
 
@@ -56,7 +71,7 @@ Sometimes you may want to use another directory as the working directory. The us
 # sys.source("general.scripts/fonctions.R") # envir = knitr::knit_global())
 # load("~/Documents/Doctorat/_R_Stats_PhD/connectivite/data/raw/metadata_all.RDS")
 
-#### bibliotheques a charger (installer avant si pas fait)
+#### librairies
 if (!require("conflicted")) install.packages("conflicted")
 if (!require("dplyr")) install.packages("dplyr") # pour manipulation donnees (pipe, etc)
 if (!require("ggplot2")) install.packages("ggplot2")
@@ -106,7 +121,14 @@ for (y in 1:length(well.uid.sequence)) {
         geom_line(data = subset(tidy.WTD.data.df.i, source_calib %in% c("bs", "ms"))) +
         geom_point(data = subset(tidy.WTD.data.df.i, source_calib == "blo")) +
         scale_x_datetime(date_breaks = "2 weeks", date_labels = "%y/%b/%d") + 
-        scale_color_manual(values = c("bs" = "hotpink", "ms" = "seagreen")) +
+        scale_color_manual(
+          name = "Source de calibration", # Titre de la légende
+          values = c("bs" = "hotpink", "ms" = "seagreen", "blo" = "dodgerblue"),
+          breaks = c("bs", "ms", "blo"), # Force l'ordre et l'affichage des 3 éléments
+          labels = c(
+            "bs" = "barometric station", 
+            "ms" = "meteo station", 
+            "blo" = "blowing pipe data")) +
         ggtitle(paste0(tidy.WTD.data.df.i$site, ", no unique de sonde : ", tidy.WTD.data.df.i$file.uid, 
                        ",\n à l'emplacement ", tidy.WTD.data.df.i$well.uid, "\n",
                        "nombre de ligne du fichier : ", nrow(tidy.WTD.data.df.i))) +

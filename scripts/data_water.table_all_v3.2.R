@@ -10,24 +10,24 @@
 # Date mise à jour : 
 # - 2026-05-01 (2 versions, .res et originales)
 # - 2026-11-27 (hobo->HOBO -> toupper() pour ignorer la case)
-
-# Pourquoi : pour l'ensemble du traitement des données de nappe phréatique
+#
+# Pourquoi : pour l'ensemble du traitement des données de nappe phréatique. Préalable : avoir téléchargé les données annuelles de meteoStat (script data_weather_all_vX.R)
 # Structure :
 # —— connectivite
 #         |—— archive
 #         |—— data
 #                     |—— raw  <- raw feuilles numériques terrain (plusieurs onglets pour un site)
-#                     |—— extracted_raw  <- chaque onglet du raw extrait en un df différent, tous site confondu (script "data_sites_all")
+#                     |—— extracted_raw  <- chaque onglet du raw extrait
 #                     |—— clean
 #         |—— output
-#                     |—— data
+#                     |—— data (essentially : analysed)
 #                     |—— figures
 #         |—— scripts
 # NOTES : 
 # version avec la calibration corrigée
-# V3.0 tranféré en fonctions dans "fonction_phd_v2.0.R" et complété la calibration automatisée des sondes Odyssey et Hobo
-# V3.1 ajout de la calibration avec SONDES BAROMÉTRIQUES dans FONCTIONS V3.1
-# V3.2 mise à jours annuelle
+# v3.0 tranféré en fonctions dans "fonction_phd_v2.0.R" et complété la calibration automatisée des sondes Odyssey et Hobo
+# v3.1 ajout de la calibration avec SONDES BAROMÉTRIQUES dans FONCTIONS V3.1
+# v3.2 mise à jours annuelle
 
 # LEXIQUE :
 { 
@@ -85,7 +85,7 @@ for (i in 1:length(raw.ll.files)) {
   raw.ll.files.i.init <- data.metadata(raw.ll.files[i]) # objet temporaire pour ajouter des lignes
   raw.ll.files.i <- metadata(raw.ll.files.i.init)
   
-  files.uid.df <- files.uid(raw.ll.files.i.init); rm(raw.ll.files.i.init) # EXPLICATIONS ?
+  files.uid.df <- files.uid(raw.ll.files.i.init); rm(raw.ll.files.i.init) # files.uid.df = fichier de métadonnées pour lecture seule (chaînes de charactères)
   
   #### ménage de la date et heure
   tz <- zone.tz("/Users/Aliz/Desktop/QGIS/_Connectivite_PhD/Mergin/_Connectivite_PhD_Mergin_20260824/_Connectitite_PhD_Mergin_20260824/Ecotone.restauration.zone.pt.gpkg")
@@ -98,8 +98,6 @@ for (i in 1:length(raw.ll.files)) {
   }
     
   #### créer le level.logger propre 
-  # -> sondes de niveau hydrostatique : reste à concatener + calibrer
-  # -> sondes de niveau hydrostatique : FIN (enregistrement en .RDS dans cette fonction, utilisation pour calibration des sondes du même site.UID)
   ll.clean <- raw.to.clean_ll(raw.ll.files.i[[1]])  # NOTES : début = installation du puits + 48h de rabattement de la NP / ou non, si puits intallé d'avance, dans quel cas inscrire début officiel - 24h) # fin = heure de retrait // note : données de date en format xlsx ça lit TOUT CROCHE, transformé en csv fonctionne bien
   
   if (!grepl("barometric.station", raw.ll.files[i])) {
@@ -109,7 +107,6 @@ for (i in 1:length(raw.ll.files)) {
     tidy.WTD.data[[i]] <- clean.to.calibrated_ll(ll.cal.pre.i)
     files.uid.df$well.uid[i] <- unique(tidy.WTD.data[[i]]$verif.data$well.uid)
   }
-  # rm(tz)
 }
 Sys.time()-s # temps d'exécution de la boucle
 #  54.47962 à 1.351066 mins (2026-12-10)
